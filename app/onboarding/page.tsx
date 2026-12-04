@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useUser } from '@/lib/store/user-context';
 import { calculatePlacementProbability } from '@/lib/ml-engine';
 import { ResumeUploadDropzone } from '@/components/resume/ResumeUploadDropzone';
+import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 import {
   Sparkles,
   ArrowRight,
@@ -192,19 +193,16 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black font-sans selection:bg-black selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#11221E] font-sans selection:bg-[#0F5243] selection:text-[#FAF8F5] flex flex-col justify-between">
       {/* Top Header */}
-      <header className="h-16 border-b border-gray-200 px-6 sm:px-12 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-black">Placify AI</span>
+      <header className="h-16 border-b border-gray-200 px-6 sm:px-12 flex items-center justify-between bg-[#FAF8F5]/90 backdrop-blur-sm">
+        <Link href="/" className="group">
+          <PlacifyLogo size="md" showTagline />
         </Link>
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-gray-500 uppercase">Profile Setup Protocol</span>
-          <span className="text-xs font-bold bg-black text-white px-2.5 py-0.5 rounded-full">
+          <span className="text-xs font-bold bg-[#0F5243] text-[#FAF8F5] px-2.5 py-0.5 rounded-full">
             Step {step} of 4
           </span>
         </div>

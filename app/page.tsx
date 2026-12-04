@@ -33,6 +33,7 @@ import {
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { AnimatedTabs, TabItem } from '@/components/ui/AnimatedTabs';
 import { useUser } from '@/lib/store/user-context';
+import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 
 export default function LandingPage() {
   const { profile } = useUser();
@@ -105,7 +106,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black font-sans selection:bg-black selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#11221E] font-sans selection:bg-[#0F5243] selection:text-[#FAF8F5] relative overflow-hidden">
       {/* Ambient background glow orbs */}
       <AmbientGlowOrbs />
 
@@ -113,17 +114,12 @@ export default function LandingPage() {
       <header
         className={`h-16 fixed top-0 left-0 right-0 z-50 px-6 sm:px-12 flex items-center justify-between transition-all duration-300 ${
           scrolled
-            ? 'bg-white/85 backdrop-blur-md border-b border-gray-200/90 shadow-xs'
+            ? 'bg-[#FAF8F5]/90 backdrop-blur-md border-b border-gray-200/90 shadow-xs'
             : 'bg-transparent border-b border-transparent'
         }`}
       >
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shadow-sm">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-black font-sans">
-            Placify AI
-          </span>
+        <Link href="/" className="group">
+          <PlacifyLogo size="md" showTagline />
         </Link>
 
         {/* Desktop Nav Links */}
@@ -148,7 +144,7 @@ export default function LandingPage() {
           {isLoggedIn ? (
             <Link
               href="/dashboard"
-              className="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[#0F5243] text-[#FAF8F5] text-xs font-semibold hover:bg-[#0B4034] transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5"
             >
               <span>Go to Dashboard</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -157,13 +153,13 @@ export default function LandingPage() {
             <>
               <Link
                 href="/login"
-                className="text-xs font-semibold text-gray-700 hover:text-black px-3.5 py-2 rounded-xl hover:bg-gray-100/60 transition-colors"
+                className="text-xs font-semibold text-gray-700 hover:text-black px-3.5 py-2 rounded-xl hover:bg-gray-100/80 transition-colors"
               >
                 Log In
               </Link>
               <Link
                 href="/register"
-                className="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                className="px-4 py-2 rounded-xl bg-[#0F5243] text-[#FAF8F5] text-xs font-semibold hover:bg-[#0B4034] transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
               >
                 Create Account
               </Link>
@@ -264,11 +260,11 @@ export default function LandingPage() {
             {/* Main Headline */}
             <motion.h1
               variants={itemVariants}
-              className="text-4xl sm:text-6xl lg:text-[64px] font-extrabold tracking-tight text-black leading-[1.05] font-sans"
+              className="text-4xl sm:text-6xl lg:text-[64px] font-extrabold tracking-tight text-[#11221E] leading-[1.04] font-heading"
             >
               Know where you stand.
               <br />
-              <span className="bg-gradient-to-r from-black via-gray-900 to-gray-700 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#0F5243] via-[#177A64] to-[#D95D39] bg-clip-text text-transparent">
                 Know what to improve.
               </span>
               <br />
@@ -280,21 +276,21 @@ export default function LandingPage() {
               variants={itemVariants}
               className="text-base sm:text-lg text-gray-600 max-w-xl leading-relaxed font-normal"
             >
-              Placify AI benchmarks your technical skills, resume bullets, and project scale to estimate placement probability, detect skill gaps, and guide your milestones with zero hallucinations.
+              Placify benchmarks your technical skills, resume bullets, and project scale to estimate placement probability, detect skill gaps, and guide your milestones with zero hallucinations.
             </motion.p>
 
             {/* Primary & Secondary CTAs */}
             <motion.div variants={itemVariants} className="pt-2 flex flex-wrap items-center gap-3.5">
               <Link
                 href={isLoggedIn ? "/dashboard" : "/register"}
-                className="px-7 py-4 rounded-xl bg-black text-white text-sm font-semibold hover:bg-gray-800 transition-all flex items-center gap-2.5 group shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
+                className="px-7 py-4 rounded-xl bg-[#0F5243] text-[#FAF8F5] text-sm font-semibold hover:bg-[#0B4034] transition-all flex items-center gap-2.5 group shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
               >
                 <span>{isLoggedIn ? "Open Your Placement Dashboard" : "Explore Your Career Readiness"}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
               <a
                 href="#how-it-works"
-                className="px-6 py-4 rounded-xl border border-gray-300 bg-white/70 backdrop-blur-sm text-black text-sm font-semibold hover:bg-gray-100/90 transition-all shadow-2xs"
+                className="px-6 py-4 rounded-xl border border-gray-300 bg-white/80 backdrop-blur-sm text-[#11221E] text-sm font-semibold hover:bg-white transition-all shadow-2xs"
               >
                 See How It Works
               </a>
@@ -689,11 +685,11 @@ export default function LandingPage() {
 
       {/* Call to Action Banner */}
       <section className="px-6 sm:px-12 py-24 max-w-5xl mx-auto text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 text-xs font-semibold text-black">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Launch Your Career Intelligence</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F5243]/10 border border-[#0F5243]/20 text-xs font-semibold text-[#0F5243]">
+          <span className="w-2 h-2 rounded-full bg-[#D95D39]" />
+          <span>Launch Your Career Atelier</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-black">
+        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-black font-heading">
           Take control of your placement readiness today.
         </h2>
         <p className="text-gray-600 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
@@ -702,7 +698,7 @@ export default function LandingPage() {
         <div className="pt-2">
           <Link
             href={isLoggedIn ? "/dashboard" : "/login"}
-            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl bg-black text-white font-semibold text-sm hover:bg-gray-800 transition-all shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl bg-[#0F5243] text-[#FAF8F5] font-semibold text-sm hover:bg-[#0B4034] transition-all shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
           >
             <span>{isLoggedIn ? "Launch Command Center" : "Log In to Access Dashboard"}</span>
             <ArrowRight className="w-4 h-4" />
@@ -712,10 +708,9 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 py-10 px-6 sm:px-12 max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-black" />
-          <span className="font-sans font-bold text-black">Placify AI</span>
-          <span>&copy; 2026. Precision Career Intelligence.</span>
+        <div className="flex items-center gap-3">
+          <PlacifyLogo size="sm" />
+          <span>&copy; 2026. Precision Career Atelier.</span>
         </div>
         <div className="flex items-center gap-6">
           <Link href={isLoggedIn ? "/dashboard" : "/login"} className="hover:text-black font-medium transition-colors">Dashboard</Link>

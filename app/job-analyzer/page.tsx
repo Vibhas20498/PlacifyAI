@@ -7,18 +7,30 @@ import { Briefcase, Building2, MapPin, CheckCircle2, XCircle, ArrowUpRight, Spar
 
 export default function JobAnalyzerPage() {
   const { jobs, profile } = useUser();
-  const [selectedJob, setSelectedJob] = useState(jobs[0]);
+  const [selectedJobId, setSelectedJobId] = useState(jobs[0]?.id || 'job-1');
   const [tailoringCover, setTailoringCover] = useState(false);
   const [coverNote, setCoverNote] = useState('');
 
+  const selectedJob = jobs.find((j) => j.id === selectedJobId) || jobs[0];
+
   const handleGenerateCoverNote = () => {
     setTailoringCover(true);
+    const matchedSummary =
+      selectedJob.matchedSkills.length > 0
+        ? selectedJob.matchedSkills.join(', ')
+        : profile.verifiedSkills.slice(0, 4).join(', ') || 'full-stack software development';
+    const projectsPhrase =
+      profile.projectsCount > 0
+        ? `across ${profile.projectsCount} engineering project${profile.projectsCount > 1 ? 's' : ''}`
+        : 'across academic and personal engineering builds';
+    const educationPhrase = profile.university ? ` as a ${profile.degree || 'engineering'} candidate at ${profile.university}` : '';
+
     setTimeout(() => {
       setCoverNote(
-        `Dear Hiring Team at ${selectedJob.company},\n\nI am writing to express my strong interest in the ${selectedJob.title} position. With a solid foundation in ${selectedJob.matchedSkills.join(', ')} and a proven track record of reducing API latency by 95% in high-throughput backend services, I am confident in contributing immediately to your engineering workflows.\n\nMy profile demonstrates verified placement readiness of ${profile.careerReadinessScore}/100 and a strong Code Signal rating of ${profile.codeSignalScore}/850.\n\nSincerely,\n${profile.name}`
+        `Dear Hiring Team at ${selectedJob.company},\n\nI am writing to express my interest in the ${selectedJob.title} position${educationPhrase}. With verified hands-on experience in ${matchedSummary} ${projectsPhrase}, I am excited to contribute directly to your engineering team.\n\nMy current Placify profile reflects a ${profile.careerReadinessScore}/100 career readiness index${profile.codeSignalScore > 0 ? ` and a Code Signal rating of ${profile.codeSignalScore}/850` : ''}, aligned with ${profile.targetRole || 'software engineering'} benchmarks.\n\nSincerely,\n${profile.name || 'Candidate'}`
       );
       setTailoringCover(false);
-    }, 800);
+    }, 500);
   };
 
   return (
@@ -51,7 +63,7 @@ export default function JobAnalyzerPage() {
                   <div
                     key={job.id}
                     onClick={() => {
-                      setSelectedJob(job);
+                      setSelectedJobId(job.id);
                       setCoverNote('');
                     }}
                     className={`p-5 rounded-2xl border transition-all cursor-pointer ${

@@ -307,12 +307,14 @@ export default function DashboardPage() {
 
             <div className="my-6 flex-1 flex flex-col justify-center">
               <SkillBarChart
-                skills={[
-                  { name: 'Docker & Containerization', gap: 65, priority: 'Essential' },
-                  { name: 'Redis Caching', gap: 60, priority: 'Essential' },
-                  { name: 'System Design Patterns', gap: 50, priority: 'Competitive' },
-                  { name: 'Kafka Event Streaming', gap: 40, priority: 'Competitive' },
-                ]}
+                skills={skillGaps
+                  .map((item) => ({
+                    name: item.skill,
+                    gap: Math.max(0, item.targetProficiency - item.currentProficiency),
+                    priority: item.importance,
+                  }))
+                  .sort((a, b) => b.gap - a.gap)
+                  .slice(0, 4)}
               />
             </div>
 

@@ -28,8 +28,8 @@ export function AppShell({ children }: AppShellProps) {
   // If still checking saved session from localStorage or unauthenticated, show clean auth gate
   if (!isHydrated || !isAuthenticated) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div className="w-10 h-10 rounded-2xl bg-black text-white flex items-center justify-center shadow-md animate-pulse">
+      <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div className="w-10 h-10 rounded-2xl bg-[#0F5243] text-[#FAF8F5] flex items-center justify-center shadow-md animate-pulse">
           <RefreshCw className="w-5 h-5 animate-spin" />
         </div>
         <div className="space-y-1">
@@ -41,7 +41,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-white text-black flex">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#11221E] flex">
       {/* Sidebar with desktop persistent and mobile drawer handling */}
       <Sidebar
         mobileOpen={mobileMenuOpen}

@@ -37,8 +37,8 @@ export function Topbar({ onToggleMobileMenu }: TopbarProps) {
     <header
       className={`h-16 fixed top-0 right-0 left-0 lg:left-[260px] z-20 px-4 sm:px-8 flex items-center justify-between transition-all duration-200 ${
         scrolled
-          ? 'bg-white/85 backdrop-blur-md border-b border-gray-200/90 shadow-xs'
-          : 'bg-white/95 backdrop-blur-sm border-b border-gray-100'
+          ? 'bg-[#FAF8F5]/90 backdrop-blur-md border-b border-gray-200 shadow-xs'
+          : 'bg-[#FAF8F5]/95 backdrop-blur-sm border-b border-gray-200/70'
       }`}
     >
       <div className="flex items-center gap-3 sm:gap-4">

@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { UserProfile, SkillGapItem, JobListing, RoadmapNode, ShapFactor } from '../types';
 import { INITIAL_USER_PROFILE, INITIAL_SKILL_GAPS, INITIAL_JOBS, INITIAL_ROADMAP } from '../mock-data';
 import { calculatePlacementProbability } from '../ml-engine';
+import { computeSkillGapReport, resolveRoleKeyFromTitle } from '../skill-gap/benchmarks';
 
 interface UserContextType {
   profile: UserProfile;
@@ -107,10 +108,55 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // 2. Recalculate ML predictions whenever profile parameters change
+  // 2. Recalculate ML predictions, dynamic skill gaps & job matches whenever profile parameters change
   useEffect(() => {
     const result = calculatePlacementProbability(profile);
     setShapFactors(result.shapFactors);
+
+    // Dynamically update role-benchmarked skill gaps
+    const roleKey = resolveRoleKeyFromTitle(profile.targetRole);
+    const gapReport = computeSkillGapReport(roleKey, profile.verifiedSkills || [], {});
+    const dynamicGaps: SkillGapItem[] = gapReport.items.map((item) => ({
+      id: item.id,
+      skill: item.skill,
+      category: item.category,
+      importance:
+        item.priority === 'must-have'
+          ? 'Essential'
+          : item.priority === 'recommended'
+          ? 'Competitive'
+          : 'Optional',
+      currentProficiency: item.currentLevel,
+      targetProficiency: item.targetLevel,
+      marketDemandScore: item.askedInPercent,
+      estimatedTimeToAcquireHours: item.hoursRemaining,
+      recommendedRoadmapNodeId: item.recommendedRoadmapNodeId,
+    }));
+    setSkillGaps(dynamicGaps);
+
+    // Dynamically update job listing matches against user's verified skills
+    const userSkillsLower = (profile.verifiedSkills || []).map((s) => s.toLowerCase().trim());
+    const dynamicJobs: JobListing[] = INITIAL_JOBS.map((job) => {
+      const matched = job.requiredSkills.filter((req) => {
+        const reqLower = req.toLowerCase();
+        return userSkillsLower.some(
+          (us) => us === reqLower || us.includes(reqLower) || reqLower.includes(us)
+        );
+      });
+      const missing = job.requiredSkills.filter((req) => !matched.includes(req));
+      const skillRatio = job.requiredSkills.length > 0 ? matched.length / job.requiredSkills.length : 0;
+      const atsFactor = (profile.resumeAtsScore || 50) * 0.2;
+      const computedScore = Math.min(98, Math.max(18, Math.round(skillRatio * 80 + atsFactor)));
+
+      return {
+        ...job,
+        matchedSkills: matched,
+        missingSkills: missing,
+        matchScore: computedScore,
+      };
+    }).sort((a, b) => b.matchScore - a.matchScore);
+    setJobs(dynamicJobs);
+
     setProfile((prev) => {
       const updated = {
         ...prev,
@@ -123,6 +169,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
   }, [
+    profile.targetRole,
     profile.cgpa,
     profile.resumeAtsScore,
     profile.codeSignalScore,

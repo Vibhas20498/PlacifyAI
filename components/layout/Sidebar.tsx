@@ -21,6 +21,7 @@ import {
   Swords,
 } from 'lucide-react';
 import { useUser } from '@/lib/store/user-context';
+import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -47,22 +48,12 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   ];
 
   const sidebarContent = (
-    <div className="h-full flex flex-col justify-between p-4 select-none overflow-y-auto bg-white border-r border-gray-200">
+    <div className="h-full flex flex-col justify-between p-4 select-none overflow-y-auto bg-[#FAF8F5] border-r border-gray-200">
       <div>
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2 py-3 mb-4">
-          <Link href="/" onClick={onCloseMobile} className="flex items-center gap-3 group">
-            <div className="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center transition-transform group-hover:scale-105 shadow-sm">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-black flex items-center gap-1.5 font-sans">
-                Placify AI
-              </div>
-              <div className="text-[10px] text-gray-400 font-mono tracking-wider uppercase -mt-0.5">
-                Career Intelligence
-              </div>
-            </div>
+          <Link href="/" onClick={onCloseMobile} className="group">
+            <PlacifyLogo size="md" showTagline />
           </Link>
 
           {/* Close button on mobile */}
@@ -93,14 +84,14 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                 onClick={onCloseMobile}
                 className={`relative flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${
                   isActive
-                    ? 'bg-black text-white shadow-xs'
-                    : 'text-gray-600 hover:text-black hover:bg-gray-100/80'
+                    ? 'bg-[#0F5243] text-[#FAF8F5] shadow-xs'
+                    : 'text-gray-600 hover:text-black hover:bg-white/90'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon
                     className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 ${
-                      isActive ? 'text-white' : 'text-gray-500 group-hover:text-black'
+                      isActive ? 'text-[#FAF8F5]' : 'text-gray-500 group-hover:text-[#0F5243]'
                     }`}
                   />
                   <span>{item.name}</span>
@@ -110,8 +101,10 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-wider font-mono ${
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200/50'
+                        ? 'bg-white/20 text-[#FAF8F5]'
+                        : item.badge === 'Live'
+                        ? 'bg-[#D95D39]/12 text-[#D95D39] border border-[#D95D39]/25'
+                        : 'bg-[#0F5243]/10 text-[#0F5243] border border-[#0F5243]/20'
                     }`}
                   >
                     {item.badge}
@@ -128,19 +121,19 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
         <a
           href="/PLACIFYAI_PROJECT_SPECIFICATION.md"
           download="PLACIFYAI_PROJECT_SPECIFICATION.md"
-          className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-600 hover:text-black hover:bg-gray-100 transition-colors group"
+          className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-600 hover:text-black hover:bg-white transition-colors group"
           title="Download the full architecture dossier"
         >
           <span className="flex items-center gap-2">
-            <FileDown className="w-3.5 h-3.5 text-gray-500 group-hover:text-black" />
+            <FileDown className="w-3.5 h-3.5 text-gray-500 group-hover:text-[#0F5243]" />
             Project Dossier
           </span>
           <span className="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">.MD</span>
         </a>
 
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gray-50/80 border border-gray-200/80">
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white border border-gray-200/90 shadow-2xs">
           <div className="relative">
-            <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-[#0F5243] text-[#FAF8F5] flex items-center justify-center font-bold text-xs shadow-xs">
               {profile.name.charAt(0)}
             </div>
             {isOnline && (

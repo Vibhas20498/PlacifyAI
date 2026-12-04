@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Sparkles, ArrowRight, ShieldCheck, Mail, User, Briefcase, RefreshCw, CheckCircle2, ArrowLeft, Info } from 'lucide-react';
 import { OtpInput } from '@/components/auth/OtpInput';
+import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 import { useUser } from '@/lib/store/user-context';
 
 export default function RegisterPage() {
@@ -147,14 +148,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black font-sans flex flex-col justify-between selection:bg-black selection:text-white">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#11221E] font-sans flex flex-col justify-between selection:bg-[#0F5243] selection:text-[#FAF8F5]">
       {/* Top Navbar */}
-      <header className="h-16 border-b border-gray-200 px-6 sm:px-12 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-black">Placify AI</span>
+      <header className="h-16 border-b border-gray-200 px-6 sm:px-12 flex items-center justify-between bg-[#FAF8F5]/90 backdrop-blur-sm">
+        <Link href="/" className="group">
+          <PlacifyLogo size="md" showTagline />
         </Link>
 
         <div className="text-xs text-gray-500 font-medium">

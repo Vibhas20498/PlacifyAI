@@ -132,7 +132,7 @@ export function FloatingInsightCard({
 export function AmbientGlowOrbs() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 select-none">
-      {/* Top right subtle violet/indigo ambient orb */}
+      {/* Top right subtle burnished copper ambient orb */}
       <motion.div
         animate={{
           scale: [1, 1.15, 1],
@@ -145,10 +145,10 @@ export function AmbientGlowOrbs() {
           repeat: Infinity,
           ease: 'easeInOut',
         }}
-        className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-200/40 via-purple-100/30 to-transparent blur-3xl"
+        className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#D95D39]/18 via-amber-200/20 to-transparent blur-3xl"
       />
 
-      {/* Bottom left subtle cyan/emerald ambient orb */}
+      {/* Bottom left subtle forest spruce ambient orb */}
       <motion.div
         animate={{
           scale: [1, 1.2, 1],
@@ -162,11 +162,11 @@ export function AmbientGlowOrbs() {
           ease: 'easeInOut',
           delay: 1,
         }}
-        className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-tr from-sky-200/30 via-emerald-100/30 to-transparent blur-3xl"
+        className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-tr from-[#0F5243]/18 via-emerald-100/35 to-transparent blur-3xl"
       />
 
       {/* Subtle center spotlight */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-b from-gray-100/40 to-transparent rounded-full blur-2xl opacity-60" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-b from-[#EFEAE2]/50 to-transparent rounded-full blur-2xl opacity-70" />
     </div>
   );
 }
