@@ -3,12 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles, ArrowRight, ShieldCheck, Mail, RefreshCw, CheckCircle2, ArrowLeft, Info, UserCheck } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Mail, RefreshCw, CheckCircle2, ArrowLeft, Info } from 'lucide-react';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 import { useUser } from '@/lib/store/user-context';
-import { INITIAL_USER_PROFILE } from '@/lib/mock-data';
-import { UserProfile } from '@/lib/types';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,15 +35,6 @@ export default function LoginPage() {
     }
     return () => clearInterval(interval);
   }, [resendTimer]);
-
-  const handleDemoLogin = () => {
-    const demoProfile: UserProfile = {
-      ...INITIAL_USER_PROFILE,
-      isOnboarded: true,
-    };
-    setSessionProfile(demoProfile);
-    router.push('/dashboard');
-  };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -210,58 +199,37 @@ export default function LoginPage() {
 
           {/* STEP 1: Enter Email */}
           {step === 1 && (
-            <div className="space-y-4">
-              <form onSubmit={handleSendOtp} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-gray-400" />
-                    <span>Email Address</span>
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="candidate@university.edu"
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:border-black focus:ring-1 focus:ring-black outline-none transition-all"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                  {isLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      <span>Send Log In Code</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {/* Demo Mode / 1-Click Access */}
-              <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="bg-white px-2.5 text-gray-400 font-medium">or test platform</span>
-                </div>
+            <form onSubmit={handleSendOtp} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-gray-400" />
+                  <span>Email Address</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="candidate@university.edu"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:border-black focus:ring-1 focus:ring-black outline-none transition-all"
+                />
               </div>
 
               <button
-                type="button"
-                onClick={handleDemoLogin}
-                className="w-full py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-800 transition-all flex items-center justify-center gap-2 group hover:border-gray-400"
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm"
               >
-                <UserCheck className="w-3.5 h-3.5 text-black group-hover:scale-110 transition-transform" />
-                <span>Instant Demo Candidate Log In</span>
+                {isLoading ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>Send Log In Code</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
-            </div>
+            </form>
           )}
 
           {/* STEP 2: Enter 6-Digit OTP */}

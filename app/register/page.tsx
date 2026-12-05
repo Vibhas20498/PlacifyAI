@@ -7,6 +7,7 @@ import { Sparkles, ArrowRight, ShieldCheck, Mail, User, Briefcase, RefreshCw, Ch
 import { OtpInput } from '@/components/auth/OtpInput';
 import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 import { useUser } from '@/lib/store/user-context';
+import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -245,11 +246,11 @@ export default function RegisterPage() {
                   onChange={(e) => setTargetRole(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:border-black focus:ring-1 focus:ring-black outline-none transition-all bg-white"
                 >
-                  <option value="Fullstack Software Engineer">Fullstack Software Engineer</option>
-                  <option value="Backend Software Engineer">Backend Software Engineer</option>
-                  <option value="Frontend Software Engineer">Frontend Software Engineer</option>
-                  <option value="Data Engineer / ML Engineer">Data Engineer / ML Engineer</option>
-                  <option value="DevOps / Cloud Platform Engineer">DevOps / Cloud Platform Engineer</option>
+                  {TARGET_ROLE_TITLES.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
                 </select>
               </div>
 

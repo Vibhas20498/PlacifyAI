@@ -13,6 +13,7 @@ import {
   scoreJobMatch,
 } from '@/lib/jobs/real-jobs';
 import type { ApplicationStage } from '@/lib/store/progress-sync';
+import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
 import {
   Briefcase,
   Building2,
@@ -37,15 +38,7 @@ import {
   Plus,
 } from 'lucide-react';
 
-const ROLE_PRESETS = [
-  'Fullstack Software Engineer',
-  'Backend Software Engineer',
-  'Frontend Software Engineer',
-  'Data Analyst',
-  'Data Scientist',
-  'AI/ML Engineer',
-  'Cloud & DevOps Engineer',
-];
+const ROLE_PRESETS = TARGET_ROLE_TITLES;
 
 const LOCATION_OPTIONS = [
   { label: 'All Locations', value: '' },

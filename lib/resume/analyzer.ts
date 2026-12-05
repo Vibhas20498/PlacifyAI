@@ -44,6 +44,22 @@ export const ROLE_KEYWORD_BENCHMARKS: Record<string, string[]> = {
     'Docker', 'Kubernetes', 'AWS', 'Linux', 'CI/CD', 'GitHub Actions', 'Terraform',
     'Nginx', 'Bash', 'Git', 'Python', 'Monitoring'
   ],
+  'Mobile App Developer (Android / Flutter)': [
+    'Flutter', 'Dart', 'Kotlin', 'Android', 'React Native', 'Firebase', 'REST APIs',
+    'SQLite', 'State Management', 'Git', 'UI/UX', 'Unit Testing'
+  ],
+  'Cybersecurity Analyst / Engineer': [
+    'OWASP', 'Network Security', 'Linux', 'Burp Suite', 'Wireshark', 'Nmap', 'SIEM',
+    'IAM', 'Python', 'Cryptography', 'Vulnerability Assessment', 'Incident Response'
+  ],
+  'QA Automation / SDET Engineer': [
+    'Playwright', 'Selenium', 'Cypress', 'Java', 'Python', 'TypeScript', 'REST APIs',
+    'Postman', 'SQL', 'CI/CD', 'Docker', 'Automated Testing', 'Git'
+  ],
+  'Product Analyst / Associate PM': [
+    'SQL', 'Product Analytics', 'A/B Testing', 'PRD', 'Figma', 'User Research',
+    'Funnel Analysis', 'KPI Reporting', 'Power BI', 'Excel', 'Jira', 'REST APIs'
+  ],
 };
 
 export const STRONG_ACTION_VERBS = [

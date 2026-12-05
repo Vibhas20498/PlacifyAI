@@ -27,6 +27,7 @@ import {
   InterviewDifficulty,
 } from '@/lib/interview/types';
 import { UserProfile } from '@/lib/types';
+import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
 
 interface InterviewSetupWizardProps {
   profile: UserProfile;
@@ -35,13 +36,8 @@ interface InterviewSetupWizardProps {
 }
 
 const COMMON_ROLES: InterviewRole[] = [
-  'Fullstack Software Engineer',
+  ...TARGET_ROLE_TITLES,
   'Software Development Engineer',
-  'Backend Developer',
-  'Frontend Software Engineer',
-  'Data Analyst',
-  'Data Scientist',
-  'AI/ML Engineer',
   'Business Analyst',
 ];
 

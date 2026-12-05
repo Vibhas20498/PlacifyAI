@@ -15,6 +15,7 @@ import {
 } from '@/lib/resume/analyzer';
 import { parseResumeText } from '@/lib/resume/parser';
 import { generateRAGResumeAnalysis } from '@/lib/rag-engine/resume-rag-service';
+import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
 import {
   FileText,
   Upload,
@@ -569,15 +570,12 @@ export default function ResumeAnalyzerPage() {
               }}
               className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-black focus:border-black outline-none shadow-2xs"
             >
-              <option value="Fullstack Software Engineer">Fullstack Software Engineer</option>
-              <option value="Backend Software Engineer">Backend Software Engineer</option>
-              <option value="Frontend Software Engineer">Frontend Software Engineer</option>
-              <option value="Data Analyst">Data Analyst</option>
-              <option value="Data Scientist">Data Scientist</option>
-              <option value="AI/ML Engineer">AI/ML Engineer</option>
+              {TARGET_ROLE_TITLES.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
               <option value="Power BI / Data Visualization">Power BI / Data Visualization</option>
-              <option value="Data Engineer / ML Engineer">Data Engineer / ML Engineer</option>
-              <option value="DevOps / Cloud Platform Engineer">DevOps / Cloud Platform Engineer</option>
             </select>
           </div>
         </div>

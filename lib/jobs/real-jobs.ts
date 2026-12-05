@@ -76,6 +76,12 @@ const TECH_SKILL_PATTERNS: { label: string; pattern: RegExp }[] = [
   { label: 'System Design', pattern: /\bsystem design\b|\bdistributed systems\b|\bmicroservices\b/i },
   { label: 'Spring Boot', pattern: /\bspring\s*boot\b/i },
   { label: 'FastAPI / Django', pattern: /\bfastapi\b|\bdjango\b|\bflask\b/i },
+  { label: 'Flutter / Dart', pattern: /\bflutter\b|\bdart\b/i },
+  { label: 'Kotlin / Android', pattern: /\bkotlin\b|\bandroid\b/i },
+  { label: 'React Native', pattern: /\breact native\b/i },
+  { label: 'Playwright / Selenium', pattern: /\bplaywright\b|\bselenium\b|\bcypress\b/i },
+  { label: 'OWASP / AppSec', pattern: /\bowasp\b|\bcybersecurity\b|\bappsec\b|\bsiem\b|\bpenetration testing\b/i },
+  { label: 'Figma / Product Analytics', pattern: /\bfigma\b|\bmixpanel\b|\bamplitude\b|\bproduct analytics\b/i },
 ];
 
 // Exclude clearly irrelevant non-engineering/non-data jobs when searching tech roles
@@ -91,7 +97,7 @@ interface RoleMatchProfile {
 export function getRoleMatchProfile(targetRole: string): RoleMatchProfile {
   const lower = (targetRole || '').toLowerCase();
 
-  if (lower.includes('frontend') || lower.includes('ui')) {
+  if (lower.includes('frontend') || /\bui\b/.test(lower)) {
     return {
       searchQuery: 'frontend developer react',
       includeKeywords: /\b(frontend|front-end|front end|react|next\.js|ui engineer|web developer|typescript|vue|angular)\b/i,
@@ -120,6 +126,38 @@ export function getRoleMatchProfile(targetRole: string): RoleMatchProfile {
       searchQuery: lower.includes('data engineer') ? 'data engineer machine learning' : 'machine learning data scientist',
       includeKeywords: /\b(data scientist|data engineer|data pipeline|etl|spark|machine learning|ai engineer|ml engineer|deep learning|llm|nlp|artificial intelligence|mlops)\b/i,
       fallbackCoreSkills: ['Python', 'SQL', 'Machine Learning', 'PyTorch', 'LLM / Generative AI'],
+    };
+  }
+
+  if (/\b(cyber|cybersecurity|security|soc)\b/.test(lower)) {
+    return {
+      searchQuery: 'cybersecurity security engineer',
+      includeKeywords: /\b(security|cybersecurity|appsec|infosec|soc analyst|penetration|owasp|vulnerability|siem|iam)\b/i,
+      fallbackCoreSkills: ['OWASP / AppSec', 'Linux', 'Python', 'AWS', 'CI/CD'],
+    };
+  }
+
+  if (/\b(mobile|android|flutter|ios|react native)\b/.test(lower)) {
+    return {
+      searchQuery: 'mobile app developer',
+      includeKeywords: /\b(mobile|android|ios|flutter|dart|kotlin|swift|react native)\b/i,
+      fallbackCoreSkills: ['Flutter / Dart', 'Kotlin / Android', 'React Native', 'REST APIs', 'Git'],
+    };
+  }
+
+  if (/\b(qa|sdet|test automation)\b/.test(lower)) {
+    return {
+      searchQuery: 'qa automation sdet',
+      includeKeywords: /\b(qa|sdet|quality assurance|test automation|selenium|playwright|cypress|testing)\b/i,
+      fallbackCoreSkills: ['Playwright / Selenium', 'Java', 'Python', 'REST APIs', 'CI/CD'],
+    };
+  }
+
+  if (lower.includes('product analyst') || lower.includes('associate pm') || lower.includes('product manager') || lower.includes('business analyst')) {
+    return {
+      searchQuery: 'product analyst manager',
+      includeKeywords: /\b(product analyst|associate product|product manager|business analyst|analytics|a\/b testing|roadmap|sql|prd)\b/i,
+      fallbackCoreSkills: ['SQL', 'Figma / Product Analytics', 'Power BI', 'Excel', 'REST APIs'],
     };
   }
 

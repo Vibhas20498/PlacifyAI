@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useUser } from '@/lib/store/user-context';
 import { ResumeUploadDropzone } from '@/components/resume/ResumeUploadDropzone';
+import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
 import {
   User,
   Save,
@@ -313,11 +314,14 @@ export default function ProfilePage() {
                   onChange={(e) => setFormData({ ...formData, targetRole: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:border-black focus:ring-1 focus:ring-black outline-none transition-all bg-white"
                 >
-                  <option value="Fullstack Software Engineer">Fullstack Software Engineer</option>
-                  <option value="Backend Software Engineer">Backend Software Engineer</option>
-                  <option value="Frontend Software Engineer">Frontend Software Engineer</option>
-                  <option value="Data Engineer / ML Engineer">Data Engineer / ML Engineer</option>
-                  <option value="DevOps / Cloud Platform Engineer">DevOps / Cloud Platform Engineer</option>
+                  {TARGET_ROLE_TITLES.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                  {!TARGET_ROLE_TITLES.includes(formData.targetRole) && formData.targetRole && (
+                    <option value={formData.targetRole}>{formData.targetRole}</option>
+                  )}
                 </select>
               </div>
 
