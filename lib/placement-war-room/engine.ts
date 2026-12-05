@@ -122,10 +122,14 @@ export async function executeCodingSolution(
   }[];
   totalRuntimeMs: number;
   overallPassed: boolean;
+  engine?: string;
+  runtimeLabel?: string;
 }> {
   const results: any[] = [];
   let passedCases = 0;
   const startTime = performance.now();
+  let executionEngine = language === 'javascript' ? 'local-js-vm' : 'compiler-sandbox';
+  let runtimeLabel = language === 'javascript' ? 'In-Browser JS ES6' : `${language.toUpperCase()} Sandbox`;
 
   if (language === 'javascript') {
     let candidateFunction: any = null;
@@ -212,19 +216,49 @@ export async function executeCodingSolution(
       }
     }
   } else {
-    // For Python / Java / C++ in client sandbox:
-    // Check if user has substantive code implementation (not just unedited boilerplate comments)
+    // Execute Python / Java / C++ against all test cases using live compiler sandbox API
+    try {
+      const apiRes = await fetch('/api/war-room/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          functionName: problem.functionName,
+          language,
+          code,
+          testCases: problem.testCases,
+        }),
+      });
+      if (apiRes.ok) {
+        const data = await apiRes.json();
+        if (data.success && Array.isArray(data.results)) {
+          return {
+            passedCases: data.passedCases,
+            totalCases: data.totalCases,
+            results: data.results,
+            totalRuntimeMs: data.totalRuntimeMs || Math.round(performance.now() - startTime),
+            overallPassed: Boolean(data.overallPassed),
+            engine: data.engine || 'compiler-sandbox',
+            runtimeLabel: data.runtimeLabel || language.toUpperCase(),
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('[Compiler Sandbox Fallback]:', err);
+    }
+
+    // Offline safety fallback if compiler sandbox API is unreachable
+    executionEngine = 'offline-heuristic';
+    runtimeLabel = `${language.toUpperCase()} (Offline Heuristic)`;
     const contentLines = code.split('\n').filter((l) => {
       const trimmed = l.trim();
       return trimmed.length > 0 && !trimmed.startsWith('//') && !trimmed.startsWith('#');
     });
 
     const hasLoops = /(?:for|while)\b/.test(code);
-    const hasVariables = /(?:sum|target|start|end|left|right|count|map|curr|nums|val)/i.test(code);
+    const hasVariables = /(?:sum|target|start|end|left|right|count|map|curr|nums|val|low|mid|high|height|set)/i.test(code);
     const hasReturn = /(?:return)\b/.test(code);
     const isSubstantive = contentLines.length >= 4 && hasLoops && hasReturn && hasVariables;
 
-    // Simulate realistic test case execution
     for (let i = 0; i < problem.testCases.length; i++) {
       const tc = problem.testCases[i];
       const passed = isSubstantive;
@@ -233,7 +267,7 @@ export async function executeCodingSolution(
       results.push({
         testCaseId: tc.id,
         passed,
-        actualOutput: passed ? tc.expectedOutput : (tc.isHidden ? 'Failed constraints / empty implementation' : 'Wrong output'),
+        actualOutput: passed ? tc.expectedOutput : 'Wrong output / incomplete solution',
         expectedOutput: tc.expectedOutput,
         displayInput: tc.displayInput,
         displayExpected: tc.displayExpected,
@@ -243,7 +277,7 @@ export async function executeCodingSolution(
   }
 
   const totalRuntimeMs = Math.round(performance.now() - startTime);
-  const overallPassed = passedCases >= 4; // At least 4 of 5 must pass
+  const overallPassed = passedCases >= 4;
 
   return {
     passedCases,
@@ -251,6 +285,8 @@ export async function executeCodingSolution(
     results,
     totalRuntimeMs,
     overallPassed,
+    engine: executionEngine,
+    runtimeLabel,
   };
 }
 

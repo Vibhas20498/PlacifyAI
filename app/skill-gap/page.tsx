@@ -42,13 +42,19 @@ const LEVEL_OPTIONS = [
 const LEVEL_STORAGE_KEY = 'placify_skill_gap_levels';
 
 export default function SkillGapPage() {
-  const { profile, addVerifiedSkill, removeVerifiedSkill, updateProfile } = useUser();
+  const {
+    profile,
+    skillGapLevels: customLevels,
+    updateSkillGapLevels: persistCustomLevels,
+    addVerifiedSkill,
+    removeVerifiedSkill,
+    updateProfile,
+  } = useUser();
 
   const [selectedRoleKey, setSelectedRoleKey] = useState<SkillRoleKey>(() =>
     resolveRoleKeyFromTitle(profile.targetRole)
   );
   const [hasManuallyChangedRole, setHasManuallyChangedRole] = useState(false);
-  const [customLevels, setCustomLevels] = useState<Record<string, number>>({});
   const [activeFilter, setActiveFilter] = useState<'all' | 'missing' | 'needs-practice' | 'covered'>('all');
   const [newSkillInput, setNewSkillInput] = useState('');
   const [showHowItWorks, setShowHowItWorks] = useState(true);
@@ -59,23 +65,6 @@ export default function SkillGapPage() {
       setSelectedRoleKey(resolveRoleKeyFromTitle(profile.targetRole));
     }
   }, [profile.targetRole, hasManuallyChangedRole]);
-
-  // Restore saved self-rated skill levels from localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LEVEL_STORAGE_KEY);
-      if (raw) {
-        setCustomLevels(JSON.parse(raw));
-      }
-    } catch {}
-  }, []);
-
-  const persistCustomLevels = (next: Record<string, number>) => {
-    setCustomLevels(next);
-    try {
-      localStorage.setItem(LEVEL_STORAGE_KEY, JSON.stringify(next));
-    } catch {}
-  };
 
   const report = useMemo(
     () => computeSkillGapReport(selectedRoleKey, profile.verifiedSkills || [], customLevels),

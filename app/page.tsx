@@ -13,7 +13,6 @@ import {
   Map,
   MessageSquare,
   SlidersHorizontal,
-  FileDown,
   CheckCircle2,
   Menu,
   X,
@@ -129,14 +128,6 @@ export default function LandingPage() {
           </a>
           <a href="#platform-preview" className="hover:text-black transition-colors">
             Platform Capabilities
-          </a>
-          <a
-            href="/PLACIFYAI_PROJECT_SPECIFICATION.md"
-            download="PLACIFYAI_PROJECT_SPECIFICATION.md"
-            className="flex items-center gap-1.5 hover:text-black transition-colors"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>Architecture Spec</span>
           </a>
         </nav>
 
@@ -716,7 +707,6 @@ export default function LandingPage() {
           <Link href={isLoggedIn ? "/dashboard" : "/login"} className="hover:text-black font-medium transition-colors">Dashboard</Link>
           <Link href={isLoggedIn ? "/resume" : "/login"} className="hover:text-black font-medium transition-colors">Resume Analyzer</Link>
           <Link href={isLoggedIn ? "/profile" : "/login"} className="hover:text-black font-medium transition-colors">Profile</Link>
-          <a href="/PLACIFYAI_PROJECT_SPECIFICATION.md" download className="hover:text-black font-medium transition-colors">Spec Dossier</a>
         </div>
       </footer>
     </div>

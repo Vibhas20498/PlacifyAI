@@ -124,7 +124,7 @@ MANDATORY RULES:
 }`;
 
   // Try modern Gemini Flash models with graceful fallback
-  const models = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+  const models = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-flash-latest'];
 
   for (const model of models) {
     try {

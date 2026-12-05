@@ -28,7 +28,7 @@ export default function AICoachPage() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const query = textToSend || input;
     if (!query.trim() || isGenerating) return;
 
@@ -39,23 +39,49 @@ export default function AICoachPage() {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInput('');
     setIsGenerating(true);
 
-    setTimeout(() => {
-      const response = generateCoachResponse(query, profile);
-      const coachMsg: CoachMessage = {
-        id: `coach-${Date.now()}`,
-        sender: 'coach',
-        text: response.reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        groundedSources: response.sources,
-      };
+    try {
+      const res = await fetch('/api/coach/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          profile,
+          history: nextHistory.slice(-6),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.reply) {
+          const coachMsg: CoachMessage = {
+            id: `coach-${Date.now()}`,
+            sender: 'coach',
+            text: data.reply,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            groundedSources: data.sources || [],
+          };
+          setMessages((prev) => [...prev, coachMsg]);
+          setIsGenerating(false);
+          return;
+        }
+      }
+    } catch {}
 
-      setMessages((prev) => [...prev, coachMsg]);
-      setIsGenerating(false);
-    }, 800);
+    const response = generateCoachResponse(query, profile);
+    const coachMsg: CoachMessage = {
+      id: `coach-${Date.now()}`,
+      sender: 'coach',
+      text: response.reply,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      groundedSources: response.sources,
+    };
+
+    setMessages((prev) => [...prev, coachMsg]);
+    setIsGenerating(false);
   };
 
   const suggestedPrompts = [

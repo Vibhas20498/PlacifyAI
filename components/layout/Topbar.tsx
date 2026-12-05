@@ -5,17 +5,19 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, ChevronDown, Sparkles, User, Sliders, Menu, X, ArrowUpRight, ExternalLink } from 'lucide-react';
 import { useUser } from '@/lib/store/user-context';
-import { generateLinkedInJobsForRole } from '@/lib/linkedin/job-radar';
+import type { RealJobPosting } from '@/lib/jobs/real-jobs';
 
 interface TopbarProps {
   onToggleMobileMenu?: () => void;
 }
 
 export function Topbar({ onToggleMobileMenu }: TopbarProps) {
-  const { profile, unreadNotificationsCount, clearSession } = useUser();
+  const { profile, clearSession } = useUser();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [liveMatches, setLiveMatches] = useState<RealJobPosting[]>([]);
+  const [loadingAlerts, setLoadingAlerts] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,13 +27,30 @@ export function Topbar({ onToggleMobileMenu }: TopbarProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const linkedInMatches = React.useMemo(() => {
-    return generateLinkedInJobsForRole(
-      profile.targetRole || 'Fullstack Software Engineer',
-      profile.verifiedSkills || [],
-      profile.resumeAtsScore || 70
-    );
-  }, [profile.targetRole, profile.verifiedSkills, profile.resumeAtsScore]);
+  useEffect(() => {
+    if (!showNotifications || liveMatches.length > 0) return;
+    let active = true;
+    setLoadingAlerts(true);
+    const params = new URLSearchParams({
+      role: profile.targetRole || 'Fullstack Software Engineer',
+      skills: (profile.verifiedSkills || []).join(','),
+      atsScore: String(profile.resumeAtsScore || 70),
+    });
+    fetch(`/api/jobs/live?${params.toString()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.jobs)) {
+          setLiveMatches(data.jobs.slice(0, 3));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingAlerts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showNotifications, profile.targetRole, profile.verifiedSkills, profile.resumeAtsScore, liveMatches.length]);
 
   return (
     <header
@@ -68,16 +87,6 @@ export function Topbar({ onToggleMobileMenu }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* Project Dossier Download Button */}
-        <a
-          href="/PLACIFYAI_PROJECT_SPECIFICATION.md"
-          download="PLACIFYAI_PROJECT_SPECIFICATION.md"
-          className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-black hover:text-white hover:border-black transition-all shadow-2xs"
-        >
-          <span>Project Spec</span>
-          <ArrowUpRight className="w-3 h-3 text-gray-400 group-hover:text-white" />
-        </a>
-
         {/* Notifications Dropdown with Live LinkedIn Job Stream */}
         <div className="relative">
           <button
@@ -109,84 +118,93 @@ export function Topbar({ onToggleMobileMenu }: TopbarProps) {
                     <span className="text-xs font-bold uppercase tracking-wider text-black font-mono">
                       Live Alerts
                     </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#0A66C2]/10 text-[#0A66C2]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#0A66C2] animate-pulse" />
-                      LinkedIn Live
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#0F5243]/10 text-[#0F5243]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0F5243] animate-pulse" />
+                      Live Open Jobs
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-gray-400">
+                  <span className="text-[11px] font-mono text-gray-400 truncate max-w-[140px]">
                     {profile.targetRole || 'Target Role'}
                   </span>
                 </div>
 
                 <div className="divide-y divide-gray-100 mt-2 max-h-80 overflow-y-auto space-y-1">
-                  {/* Top Live LinkedIn Role Alerts */}
-                  {linkedInMatches.slice(0, 3).map((job) => (
-                    <div
-                      key={job.id}
-                      className="py-2.5 px-2 rounded-xl hover:bg-gray-50 transition-colors group"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded bg-[#0A66C2] text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">
-                            in
-                          </span>
-                          <span className="text-[11px] font-bold text-black truncate max-w-[170px]">
-                            {job.company}
+                  {loadingAlerts ? (
+                    <div className="py-6 text-center text-xs text-gray-500">
+                      Checking live job feeds...
+                    </div>
+                  ) : liveMatches.length > 0 ? (
+                    liveMatches.map((job) => (
+                      <div
+                        key={job.id}
+                        className="py-2.5 px-2 rounded-xl hover:bg-gray-50 transition-colors group"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-[9px] font-bold uppercase shrink-0">
+                              {job.source}
+                            </span>
+                            <span className="text-[11px] font-bold text-black truncate">
+                              {job.company}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            {job.matchScore}% match
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {job.matchPercentage}% match
-                        </span>
-                      </div>
 
-                      <p className="text-xs font-medium text-gray-800 mt-1 line-clamp-1">
-                        {job.title}
-                      </p>
+                        <p className="text-xs font-medium text-gray-800 mt-1 line-clamp-1">
+                          {job.title}
+                        </p>
 
-                      <div className="flex items-center justify-between mt-2 pt-1">
-                        <span className="text-[10px] text-gray-400 font-mono">
-                          {job.location} • {job.postedTime}
-                        </span>
-                        <a
-                          href={job.linkedinUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A66C2] hover:text-[#004182] hover:underline"
-                        >
-                          <span>Apply</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                        <div className="flex items-center justify-between mt-2 pt-1">
+                          <span className="text-[10px] text-gray-400 font-mono truncate max-w-[170px]">
+                            {job.location} • {job.postedDate}
+                          </span>
+                          <a
+                            href={job.applyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F5243] hover:underline"
+                          >
+                            <span>Apply</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="py-4 text-center text-xs text-gray-500">
+                      Open Job Finder to search live roles for {profile.targetRole}.
                     </div>
-                  ))}
+                  )}
 
                   {/* Placement Intelligence Notification */}
                   <div className="py-2.5 px-2 rounded-xl hover:bg-gray-50 transition-colors">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded bg-black text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-4 h-4 rounded bg-[#0F5243] text-white text-[9px] font-bold flex items-center justify-center shrink-0">
                         AI
                       </span>
                       <span className="text-xs font-semibold text-gray-800">
-                        Resume Calibrated: {profile.resumeAtsScore || 68}/100 ATS
+                        Resume Calibrated: {profile.resumeAtsScore || 0}/100 ATS
                       </span>
                     </div>
                     <p className="text-[11px] text-gray-500 mt-1 pl-5">
-                      Optimal for {profile.targetRole || 'Fullstack Software Engineer'} recruitment filters.
+                      Profile tuned for {profile.targetRole || 'Fullstack Software Engineer'}.
                     </p>
                   </div>
                 </div>
 
                 <div className="pt-3 mt-2 border-t border-gray-100 flex items-center justify-between">
                   <span className="text-[10px] text-gray-400 font-mono">
-                    Real-time LinkedIn stream
+                    Real-time open job feeds
                   </span>
                   <Link
-                    href="/jobs"
+                    href="/job-analyzer"
                     onClick={() => setShowNotifications(false)}
-                    className="text-xs font-bold text-[#0A66C2] hover:underline flex items-center gap-1"
+                    className="text-xs font-bold text-[#0F5243] hover:underline flex items-center gap-1"
                   >
-                    <span>Open Role Radar</span>
+                    <span>Open Job Finder</span>
                     <ArrowUpRight className="w-3 h-3" />
                   </Link>
                 </div>

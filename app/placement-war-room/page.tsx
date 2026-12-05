@@ -42,10 +42,12 @@ import { Round4HR } from '@/components/war-room/Round4HR';
 import { OfficialOfferLetter } from '@/components/war-room/OfficialOfferLetter';
 import { EliminationReport } from '@/components/war-room/EliminationReport';
 import { CompanyLogo } from '@/components/war-room/CompanyLogos';
+import type { WarRoomAttemptRecord } from '@/lib/store/progress-sync';
 
 export default function PlacementWarRoomPage() {
-  const { profile } = useUser();
+  const { profile, warRoomHistory, recordWarRoomAttempt } = useUser();
   const [session, setSession] = useState<PlacementDriveSession | null>(null);
+  const [archivedOfferView, setArchivedOfferView] = useState<WarRoomAttemptRecord | null>(null);
   const [selectedCompanyKey, setSelectedCompanyKey] = useState<DriveCompanyKey>('tcs-digital');
   const [candidateName, setCandidateName] = useState(profile.name || 'Placement Aspirant');
   const [collegeName, setCollegeName] = useState(profile.university || 'Campus Engineering Institute');
@@ -88,14 +90,35 @@ export default function PlacementWarRoomPage() {
     }
   }, []);
 
-  const handleStartDrive = () => {
+  const handleStartDrive = (overrideKey?: DriveCompanyKey) => {
+    const companyKey = overrideKey || selectedCompanyKey;
     const newSession = initializeDriveSession(
-      selectedCompanyKey,
+      companyKey,
       candidateName.trim() || 'Placement Aspirant',
       collegeName.trim() || 'Campus Engineering Institute'
     );
+    setArchivedOfferView(null);
     setSession(newSession);
     setQualificationNotice(null);
+  };
+
+  const archiveSessionOutcome = (updated: PlacementDriveSession) => {
+    const isOffer = updated.currentStage === 'verdict-offer';
+    recordWarRoomAttempt({
+      id: `drive-${updated.startTime}`,
+      company: updated.company,
+      candidateName: updated.candidateName,
+      collegeName: updated.collegeName,
+      outcome: isOffer ? 'offer' : 'eliminated',
+      eliminatedAtStage: updated.finalResult?.eliminatedAtStage,
+      eliminationReason: updated.finalResult?.eliminationReason,
+      round1Score: updated.round1 ? `${updated.round1.score}/${updated.round1.totalPossible}` : undefined,
+      round2Score: updated.round2 ? `${updated.round2.passedCases}/${updated.round2.totalCases}` : undefined,
+      round3Score: updated.round3?.averageScore,
+      round4Score: updated.round4?.averageScore,
+      offerId: updated.finalResult?.offerDetails?.offerId,
+      completedAt: new Date().toISOString(),
+    });
   };
 
   const handleTabSwitchViolation = () => {
@@ -114,6 +137,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     } else {
       const updated: PlacementDriveSession = {
         ...session,
@@ -139,6 +163,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     } else {
       setQualificationNotice(`🎉 Qualified Round 1! You scored ${res.score}/${res.totalPossible} (${Math.round((res.score / res.totalPossible) * 100)}%). Advancing to Round 2: Speed Coding.`);
       const updated: PlacementDriveSession = {
@@ -166,6 +191,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     } else {
       setQualificationNotice(`🎉 Passed Round 2 Coding! Executed ${res.passedCases}/${res.totalCases} test cases in ${res.runtimeMs}ms. Advancing to Round 3: Technical Defense.`);
       const updated: PlacementDriveSession = {
@@ -193,6 +219,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     } else {
       setQualificationNotice(`🎉 Cleared Technical Round! Average score ${res.averageScore}/100. Advancing to Round 4: Executive HR Round.`);
       const updated: PlacementDriveSession = {
@@ -220,6 +247,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     } else {
       const updated: PlacementDriveSession = {
         ...session,
@@ -242,6 +270,7 @@ export default function PlacementWarRoomPage() {
       };
       setSession(updated);
       saveDriveSession(updated);
+      archiveSessionOutcome(updated);
     }
   };
 
@@ -420,8 +449,18 @@ export default function PlacementWarRoomPage() {
           </div>
         )}
 
+        {/* ARCHIVED OFFER LETTER VIEWER */}
+        {archivedOfferView && !session && (
+          <OfficialOfferLetter
+            company={archivedOfferView.company}
+            candidateName={archivedOfferView.candidateName}
+            collegeName={archivedOfferView.collegeName}
+            onRestart={() => setArchivedOfferView(null)}
+          />
+        )}
+
         {/* STAGE 0: COMPANY DRIVE SELECTION SCREEN */}
-        {(!session || session.currentStage === 'company-selection') && (
+        {!archivedOfferView && (!session || session.currentStage === 'company-selection') && (
           <div className="space-y-8 animate-in fade-in duration-200">
             {/* Candidate Verification Card */}
             <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-7 space-y-4 shadow-sm">
@@ -546,7 +585,7 @@ export default function PlacementWarRoomPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedCompanyKey(company.key);
-                            handleStartDrive();
+                            handleStartDrive(company.key);
                           }}
                           className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
                             isSelected
@@ -563,6 +602,76 @@ export default function PlacementWarRoomPage() {
                 })}
               </div>
             </div>
+
+            {/* PAST DRIVES & EARNED OFFER LETTERS ARCHIVE */}
+            {warRoomHistory.length > 0 && (
+              <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-black font-heading flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-[#D95D39]" />
+                      <span>Past Drives &amp; Earned Offers ({warRoomHistory.length})</span>
+                    </h3>
+                    <p className="text-xs text-gray-500">
+                      Review previous attempts or reopen any earned Offer Letter to print or download.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {warRoomHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-2xl border border-gray-200 bg-gray-50/60 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CompanyLogo companyKey={item.company.key} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-black truncate">
+                              {item.company.name}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                item.outcome === 'offer'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {item.outcome === 'offer' ? 'Offer Earned' : 'Eliminated'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-gray-500 font-mono mt-0.5">
+                            {new Date(item.completedAt).toLocaleDateString()}
+                            {item.round1Score ? ` • R1 ${item.round1Score}` : ''}
+                            {item.round2Score ? ` • R2 ${item.round2Score}` : ''}
+                            {item.round3Score ? ` • R3 ${item.round3Score}/100` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      {item.outcome === 'offer' ? (
+                        <button
+                          type="button"
+                          onClick={() => setArchivedOfferView(item)}
+                          className="px-3 py-1.5 rounded-xl bg-[#0F5243] text-white text-xs font-bold hover:bg-[#0B4034] shrink-0 cursor-pointer"
+                        >
+                          View Offer
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleStartDrive(item.company.key)}
+                          className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-black hover:border-black shrink-0 cursor-pointer"
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

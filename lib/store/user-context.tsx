@@ -5,12 +5,23 @@ import { UserProfile, SkillGapItem, JobListing, RoadmapNode, ShapFactor } from '
 import { INITIAL_USER_PROFILE, INITIAL_SKILL_GAPS, INITIAL_JOBS, INITIAL_ROADMAP } from '../mock-data';
 import { calculatePlacementProbability } from '../ml-engine';
 import { computeSkillGapReport, resolveRoleKeyFromTitle } from '../skill-gap/benchmarks';
+import {
+  TrackedJobApplication,
+  ApplicationStage,
+  WarRoomAttemptRecord,
+  fetchSyncedProgress,
+  loadLocalProgress,
+  persistProgressPatch,
+} from './progress-sync';
 
 interface UserContextType {
   profile: UserProfile;
   skillGaps: SkillGapItem[];
+  skillGapLevels: Record<string, number>;
   jobs: JobListing[];
   roadmap: RoadmapNode[];
+  trackedApplications: TrackedJobApplication[];
+  warRoomHistory: WarRoomAttemptRecord[];
   shapFactors: ShapFactor[];
   isOnline: boolean;
   isHydrated: boolean;
@@ -23,7 +34,12 @@ interface UserContextType {
   saveProfileToSupabase: (profileToSave?: UserProfile) => Promise<boolean>;
   addVerifiedSkill: (skill: string) => void;
   removeVerifiedSkill: (skill: string) => void;
+  updateSkillGapLevels: (levels: Record<string, number>) => void;
   toggleRoadmapNode: (nodeId: string) => void;
+  saveTrackedApplication: (app: Omit<TrackedJobApplication, 'savedAt' | 'updatedAt'>) => void;
+  updateApplicationStatus: (id: string, status: ApplicationStage, notes?: string) => void;
+  removeTrackedApplication: (id: string) => void;
+  recordWarRoomAttempt: (attempt: WarRoomAttemptRecord) => void;
   updateResumeAts: (score: number) => void;
   updateCodeSignalScore: (score: number) => void;
 }
@@ -33,8 +49,11 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(INITIAL_USER_PROFILE);
   const [skillGaps, setSkillGaps] = useState<SkillGapItem[]>(INITIAL_SKILL_GAPS);
+  const [skillGapLevels, setSkillGapLevels] = useState<Record<string, number>>({});
   const [jobs, setJobs] = useState<JobListing[]>(INITIAL_JOBS);
   const [roadmap, setRoadmap] = useState<RoadmapNode[]>(INITIAL_ROADMAP);
+  const [trackedApplications, setTrackedApplications] = useState<TrackedJobApplication[]>([]);
+  const [warRoomHistory, setWarRoomHistory] = useState<WarRoomAttemptRecord[]>([]);
   const [isOnline] = useState<boolean>(true);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(false);
@@ -108,6 +127,28 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // 1b. Hydrate cross-device progress bundle (roadmap, skillGapLevels, trackedApplications, warRoomHistory)
+  useEffect(() => {
+    const applyBundle = (bundle: ReturnType<typeof loadLocalProgress>) => {
+      if (bundle.skillGapLevels) setSkillGapLevels(bundle.skillGapLevels);
+      if (bundle.trackedApplications) setTrackedApplications(bundle.trackedApplications);
+      if (bundle.warRoomHistory) setWarRoomHistory(bundle.warRoomHistory);
+      if (bundle.roadmapStatuses && Object.keys(bundle.roadmapStatuses).length > 0) {
+        setRoadmap((prev) =>
+          prev.map((node) => ({
+            ...node,
+            status: bundle.roadmapStatuses[node.id] || node.status,
+          }))
+        );
+      }
+    };
+
+    applyBundle(loadLocalProgress());
+    if (profile.email) {
+      fetchSyncedProgress(profile.email).then(applyBundle);
+    }
+  }, [profile.email]);
+
   // 2. Recalculate ML predictions, dynamic skill gaps & job matches whenever profile parameters change
   useEffect(() => {
     const result = calculatePlacementProbability(profile);
@@ -115,7 +156,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     // Dynamically update role-benchmarked skill gaps
     const roleKey = resolveRoleKeyFromTitle(profile.targetRole);
-    const gapReport = computeSkillGapReport(roleKey, profile.verifiedSkills || [], {});
+    const gapReport = computeSkillGapReport(roleKey, profile.verifiedSkills || [], skillGapLevels);
     const dynamicGaps: SkillGapItem[] = gapReport.items.map((item) => ({
       id: item.id,
       skill: item.skill,
@@ -178,6 +219,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     profile.verifiedSkills?.length,
     profile.experienceMonths,
     profile.tier,
+    skillGapLevels,
   ]);
 
   // 3. Save profile to Supabase database
@@ -232,11 +274,16 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const updateSkillGapLevels = (levels: Record<string, number>) => {
+    setSkillGapLevels(levels);
+    persistProgressPatch(profile.email, { skillGapLevels: levels });
+  };
+
   const toggleRoadmapNode = (nodeId: string) => {
-    setRoadmap((prev) =>
-      prev.map((node) => {
+    setRoadmap((prev) => {
+      const updated = prev.map((node) => {
         if (node.id === nodeId) {
-          const nextStatus =
+          const nextStatus: RoadmapNode['status'] =
             node.status === 'completed'
               ? 'in-progress'
               : node.status === 'in-progress'
@@ -245,8 +292,60 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           return { ...node, status: nextStatus };
         }
         return node;
-      })
-    );
+      });
+      const statusMap: Record<string, RoadmapNode['status']> = {};
+      updated.forEach((n) => {
+        statusMap[n.id] = n.status;
+      });
+      persistProgressPatch(profile.email, { roadmapStatuses: statusMap });
+      return updated;
+    });
+  };
+
+  const saveTrackedApplication = (app: Omit<TrackedJobApplication, 'savedAt' | 'updatedAt'>) => {
+    setTrackedApplications((prev) => {
+      const now = new Date().toISOString();
+      const exists = prev.some((item) => item.id === app.id);
+      const next = exists
+        ? prev.map((item) => (item.id === app.id ? { ...item, ...app, updatedAt: now } : item))
+        : [{ ...app, savedAt: now, updatedAt: now }, ...prev];
+      persistProgressPatch(profile.email, { trackedApplications: next });
+      return next;
+    });
+  };
+
+  const updateApplicationStatus = (id: string, status: ApplicationStage, notes?: string) => {
+    setTrackedApplications((prev) => {
+      const next = prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              notes: notes !== undefined ? notes : item.notes,
+              updatedAt: new Date().toISOString(),
+            }
+          : item
+      );
+      persistProgressPatch(profile.email, { trackedApplications: next });
+      return next;
+    });
+  };
+
+  const removeTrackedApplication = (id: string) => {
+    setTrackedApplications((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      persistProgressPatch(profile.email, { trackedApplications: next });
+      return next;
+    });
+  };
+
+  const recordWarRoomAttempt = (attempt: WarRoomAttemptRecord) => {
+    setWarRoomHistory((prev) => {
+      const filtered = prev.filter((a) => a.id !== attempt.id);
+      const next = [attempt, ...filtered].slice(0, 20);
+      persistProgressPatch(profile.email, { warRoomHistory: next });
+      return next;
+    });
   };
 
   const updateResumeAts = (score: number) => {
@@ -262,8 +361,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       value={{
         profile,
         skillGaps,
+        skillGapLevels,
         jobs,
         roadmap,
+        trackedApplications,
+        warRoomHistory,
         shapFactors,
         isOnline,
         isHydrated,
@@ -276,7 +378,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         saveProfileToSupabase,
         addVerifiedSkill,
         removeVerifiedSkill,
+        updateSkillGapLevels,
         toggleRoadmapNode,
+        saveTrackedApplication,
+        updateApplicationStatus,
+        removeTrackedApplication,
+        recordWarRoomAttempt,
         updateResumeAts,
         updateCodeSignalScore,
       }}

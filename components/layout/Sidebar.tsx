@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Mic,
   Sparkles,
-  FileDown,
   X,
   Swords,
 } from 'lucide-react';
@@ -116,21 +115,8 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
         </nav>
       </div>
 
-      {/* Footer Area: User Card & Document Download */}
-      <div className="pt-4 border-t border-gray-200 mt-4 space-y-2">
-        <a
-          href="/PLACIFYAI_PROJECT_SPECIFICATION.md"
-          download="PLACIFYAI_PROJECT_SPECIFICATION.md"
-          className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-600 hover:text-black hover:bg-white transition-colors group"
-          title="Download the full architecture dossier"
-        >
-          <span className="flex items-center gap-2">
-            <FileDown className="w-3.5 h-3.5 text-gray-500 group-hover:text-[#0F5243]" />
-            Project Dossier
-          </span>
-          <span className="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">.MD</span>
-        </a>
-
+      {/* Footer Area: User Card */}
+      <div className="pt-4 border-t border-gray-200 mt-4">
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white border border-gray-200/90 shadow-2xs">
           <div className="relative">
             <div className="w-8 h-8 rounded-full bg-[#0F5243] text-[#FAF8F5] flex items-center justify-center font-bold text-xs shadow-xs">

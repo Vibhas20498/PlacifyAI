@@ -71,6 +71,7 @@ export function Round4HR({
   const stopSpeechRef = useRef<(() => void) | null>(null);
 
   // Evaluation state
+  const [isEvaluatingTurn, setIsEvaluatingTurn] = useState(false);
   const [currentEvaluation, setCurrentEvaluation] = useState<MultiTurnEvaluationResult | null>(null);
   const [allEvaluatedResults, setAllEvaluatedResults] = useState<Record<string, any>>({});
 
@@ -161,8 +162,8 @@ export function Round4HR({
     }
   };
 
-  // Step 1: Submit Initial Response -> HR Interviewer generates Counter-Question
-  const handleProceedToCounter = () => {
+  // Step 1: Submit Initial Response -> Live AI HR Interviewer generates Counter-Question
+  const handleProceedToCounter = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
@@ -170,7 +171,33 @@ export function Round4HR({
 
     setStage('analyzing-counter');
 
-    setTimeout(() => {
+    let counterText = '';
+    let angleText = '';
+
+    try {
+      const res = await fetch('/api/war-room/counter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'counter',
+          companyKey: company.key,
+          round: 'hr',
+          topic: currentQ.theme,
+          originalQuestion: currentQ.scenario,
+          candidateAnswer: initialAnswer,
+          personaName: persona.name,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.counterQuestion) {
+          counterText = data.counterQuestion;
+          angleText = data.challengeAngle || '';
+        }
+      }
+    } catch {}
+
+    if (!counterText) {
       const counterResult = generateCounterQuestion({
         companyKey: company.key,
         round: 'hr',
@@ -179,18 +206,18 @@ export function Round4HR({
         candidateAnswer: initialAnswer,
         personaName: persona.name,
       });
+      counterText = counterResult.counterQuestion;
+      angleText = counterResult.challengeAngle;
+    }
 
-      setCounterQuestion(counterResult.counterQuestion);
-      setCounterChallengeAngle(counterResult.challengeAngle);
-      setStage('counter-answering');
-
-      // Speak counter question aloud
-      triggerSpeech(counterResult.counterQuestion);
-    }, 1200);
+    setCounterQuestion(counterText);
+    setCounterChallengeAngle(angleText);
+    setStage('counter-answering');
+    triggerSpeech(counterText);
   };
 
   // Step 2: Submit Rebuttal -> Grade multi-turn exchange
-  const handleEvaluateTurn = () => {
+  const handleEvaluateTurn = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
@@ -200,15 +227,50 @@ export function Round4HR({
       setIsSpeaking(false);
     }
 
-    const evalResult = evaluateMultiTurnDefense(
-      currentQ.scenario,
-      initialAnswer,
-      counterQuestion,
-      counterAnswer,
-      currentQ.idealResponseCriteria,
-      true
-    );
+    setIsEvaluatingTurn(true);
+    let evalResult: MultiTurnEvaluationResult | null = null;
 
+    try {
+      const res = await fetch('/api/war-room/counter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'evaluate',
+          companyKey: company.key,
+          round: 'hr',
+          topic: currentQ.theme,
+          originalQuestion: currentQ.scenario,
+          candidateAnswer: initialAnswer,
+          counterQuestion,
+          counterAnswer,
+          expectedPoints: currentQ.idealResponseCriteria,
+          personaName: persona.name,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.score === 'number' && data.breakdown) {
+          evalResult = {
+            score: data.score,
+            feedback: data.feedback,
+            breakdown: data.breakdown,
+          };
+        }
+      }
+    } catch {}
+
+    if (!evalResult) {
+      evalResult = evaluateMultiTurnDefense(
+        currentQ.scenario,
+        initialAnswer,
+        counterQuestion,
+        counterAnswer,
+        currentQ.idealResponseCriteria,
+        true
+      );
+    }
+
+    setIsEvaluatingTurn(false);
     setCurrentEvaluation(evalResult);
     setStage('turn-evaluated');
 
@@ -459,11 +521,11 @@ export function Round4HR({
 
                   <button
                     type="button"
-                    disabled={counterWordCount < 8}
+                    disabled={counterWordCount < 8 || isEvaluatingTurn}
                     onClick={handleEvaluateTurn}
                     className="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-40 rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Submit Complete Response & Score</span>
+                    <span>{isEvaluatingTurn ? 'Evaluating Response...' : 'Submit Complete Response & Score'}</span>
                     <Sparkles className="w-3.5 h-3.5" />
                   </button>
                 </div>

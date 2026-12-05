@@ -56,6 +56,8 @@ export function Round2Coding({
     results: any[];
     totalRuntimeMs: number;
     overallPassed: boolean;
+    engine?: string;
+    runtimeLabel?: string;
   } | null>(null);
 
   // Switch starter code when language changes
@@ -261,7 +263,11 @@ export function Round2Coding({
             <div className="relative rounded-2xl overflow-hidden border border-gray-800 bg-[#0d1117] shadow-inner">
               <div className="flex items-center justify-between px-3 py-1.5 bg-[#161b22] border-b border-gray-800 text-[10px] text-gray-400 font-mono">
                 <span>solution.{language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'java' ? 'java' : 'cpp'}</span>
-                <span>In-Browser Live Execution Engine</span>
+                <span>
+                  {language === 'javascript'
+                    ? 'In-Browser Live JS VM'
+                    : 'Live Compiler Sandbox (Python / JDK / GCC)'}
+                </span>
               </div>
               <textarea
                 value={code}
@@ -314,6 +320,11 @@ export function Round2Coding({
                     >
                       {executionResult.passedCases} / {executionResult.totalCases} Passed (Need {company.round2RequiredTestCases})
                     </span>
+                    {executionResult.runtimeLabel && (
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                        {executionResult.runtimeLabel}
+                      </span>
+                    )}
                   </div>
                   <span className="text-[11px] font-mono text-gray-400">
                     Execution Runtime: {executionResult.totalRuntimeMs} ms

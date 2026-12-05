@@ -73,6 +73,7 @@ export function Round3Technical({
   const stopSpeechRef = useRef<(() => void) | null>(null);
 
   // Evaluation state
+  const [isEvaluatingTurn, setIsEvaluatingTurn] = useState(false);
   const [currentEvaluation, setCurrentEvaluation] = useState<MultiTurnEvaluationResult | null>(null);
   const [allEvaluatedResults, setAllEvaluatedResults] = useState<Record<string, any>>({});
 
@@ -163,8 +164,8 @@ export function Round3Technical({
     }
   };
 
-  // Step 1: Submit Initial Defense -> Interviewer generates Counter-Question
-  const handleProceedToCounter = () => {
+  // Step 1: Submit Initial Defense -> Live AI Interviewer generates Counter-Question
+  const handleProceedToCounter = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
@@ -172,7 +173,33 @@ export function Round3Technical({
 
     setStage('analyzing-counter');
 
-    setTimeout(() => {
+    let counterText = '';
+    let angleText = '';
+
+    try {
+      const res = await fetch('/api/war-room/counter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'counter',
+          companyKey: company.key,
+          round: 'technical',
+          topic: currentQ.topic,
+          originalQuestion: currentQ.question,
+          candidateAnswer: initialAnswer,
+          personaName: persona.name,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.counterQuestion) {
+          counterText = data.counterQuestion;
+          angleText = data.challengeAngle || '';
+        }
+      }
+    } catch {}
+
+    if (!counterText) {
       const counterResult = generateCounterQuestion({
         companyKey: company.key,
         round: 'technical',
@@ -181,18 +208,18 @@ export function Round3Technical({
         candidateAnswer: initialAnswer,
         personaName: persona.name,
       });
+      counterText = counterResult.counterQuestion;
+      angleText = counterResult.challengeAngle;
+    }
 
-      setCounterQuestion(counterResult.counterQuestion);
-      setCounterChallengeAngle(counterResult.challengeAngle);
-      setStage('counter-answering');
-
-      // Speak counter-question out loud!
-      triggerSpeech(counterResult.counterQuestion);
-    }, 1200);
+    setCounterQuestion(counterText);
+    setCounterChallengeAngle(angleText);
+    setStage('counter-answering');
+    triggerSpeech(counterText);
   };
 
-  // Step 2: Submit Counter-Rebuttal -> Evaluate defense
-  const handleEvaluateTurn = () => {
+  // Step 2: Submit Counter-Rebuttal -> Evaluate defense via Gemini / Rubric
+  const handleEvaluateTurn = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
@@ -202,15 +229,50 @@ export function Round3Technical({
       setIsSpeaking(false);
     }
 
-    const evalResult = evaluateMultiTurnDefense(
-      currentQ.question,
-      initialAnswer,
-      counterQuestion,
-      counterAnswer,
-      currentQ.sampleExpectedPoints,
-      false
-    );
+    setIsEvaluatingTurn(true);
+    let evalResult: MultiTurnEvaluationResult | null = null;
 
+    try {
+      const res = await fetch('/api/war-room/counter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'evaluate',
+          companyKey: company.key,
+          round: 'technical',
+          topic: currentQ.topic,
+          originalQuestion: currentQ.question,
+          candidateAnswer: initialAnswer,
+          counterQuestion,
+          counterAnswer,
+          expectedPoints: currentQ.sampleExpectedPoints,
+          personaName: persona.name,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.score === 'number' && data.breakdown) {
+          evalResult = {
+            score: data.score,
+            feedback: data.feedback,
+            breakdown: data.breakdown,
+          };
+        }
+      }
+    } catch {}
+
+    if (!evalResult) {
+      evalResult = evaluateMultiTurnDefense(
+        currentQ.question,
+        initialAnswer,
+        counterQuestion,
+        counterAnswer,
+        currentQ.sampleExpectedPoints,
+        false
+      );
+    }
+
+    setIsEvaluatingTurn(false);
     setCurrentEvaluation(evalResult);
     setStage('turn-evaluated');
 
@@ -462,11 +524,11 @@ export function Round3Technical({
 
                   <button
                     type="button"
-                    disabled={counterWordCount < 8}
+                    disabled={counterWordCount < 8 || isEvaluatingTurn}
                     onClick={handleEvaluateTurn}
                     className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-40 rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Submit Complete Defense & Score</span>
+                    <span>{isEvaluatingTurn ? 'Grading Defense...' : 'Submit Complete Defense & Score'}</span>
                     <Sparkles className="w-3.5 h-3.5" />
                   </button>
                 </div>
