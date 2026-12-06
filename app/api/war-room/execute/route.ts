@@ -377,7 +377,11 @@ async function runOnPaiza(language: 'python' | 'java' | 'cpp', sourceCode: strin
       if (!detailRes.ok) continue;
       const details = await detailRes.json();
       if (details.status === 'completed') {
-        if (details.build_exit_code && details.build_exit_code !== 0) {
+        if (
+          details.build_exit_code !== undefined &&
+          details.build_exit_code !== null &&
+          Number(details.build_exit_code) !== 0
+        ) {
           return {
             engine: 'paiza-sandbox',
             runtimeLabel: `${language.toUpperCase()} (Cloud Sandbox)`,

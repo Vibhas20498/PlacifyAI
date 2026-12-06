@@ -21,11 +21,15 @@ export async function GET(request: Request) {
       .from('user_progress')
       .select('*')
       .eq('user_email', email)
-      .single();
+      .maybeSingle();
 
     if (error) {
-      // Gracefully ignore missing table / no row so client continues using localStorage
+      // Gracefully ignore missing table / query issues so client continues using localStorage
       return NextResponse.json({ success: true, progress: null, notice: error.message });
+    }
+
+    if (!data) {
+      return NextResponse.json({ success: true, progress: null });
     }
 
     return NextResponse.json({
