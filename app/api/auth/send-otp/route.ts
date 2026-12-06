@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { generateOtpCode, sendOtpEmail } from '@/lib/email/otp-service';
+import { generateOtpCode, hashOtp, sendOtpEmail } from '@/lib/email/otp-service';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function POST(request: Request) {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
         // Record metadata in Supabase otps table
         await supabase.from('otps').insert({
           email: cleanEmail,
-          hashed_otp: otp,
+          hashed_otp: hashOtp(otp, cleanEmail),
           purpose: purpose,
           metadata: { name, targetRole },
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),

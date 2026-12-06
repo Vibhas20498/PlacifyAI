@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 // Global OTP cache for instant fallback / local dev across route handlers
 interface OtpRecord {
@@ -56,31 +57,66 @@ export async function storeOtp(email: string, otp: string, metadata?: Record<str
 }
 
 /**
- * Verify provided OTP against stored hash
+ * Verify provided OTP against in-memory cache or Supabase `otps` table (serverless-safe)
  */
 export async function verifyStoredOtp(email: string, otp: string): Promise<{ valid: boolean; metadata?: Record<string, any>; message?: string }> {
   const cleanEmail = email.toLowerCase().trim();
+  const cleanOtp = otp.trim();
+  const computedHash = hashOtp(cleanOtp, cleanEmail);
   const record = memoryOtpStore.get(cleanEmail);
 
-  if (!record) {
-    return { valid: false, message: 'No active OTP found for this email or code expired.' };
-  }
+  if (record) {
+    if (Date.now() > record.expiresAt) {
+      memoryOtpStore.delete(cleanEmail);
+      return { valid: false, message: 'Verification code has expired. Please request a new one.' };
+    }
 
-  if (Date.now() > record.expiresAt) {
+    if (computedHash !== record.hashedOtp) {
+      return { valid: false, message: 'Invalid verification code. Please check your email.' };
+    }
+
+    const meta = record.metadata;
     memoryOtpStore.delete(cleanEmail);
-    return { valid: false, message: 'Verification code has expired. Please request a new one.' };
+    return { valid: true, metadata: meta };
   }
 
-  const computedHash = hashOtp(otp.trim(), cleanEmail);
-  if (computedHash !== record.hashedOtp) {
-    return { valid: false, message: 'Invalid verification code. Please check your email.' };
+  // Fallback to Supabase `otps` table for multi-instance serverless environments (e.g., Vercel)
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    try {
+      const supabase = createAdminClient();
+      const { data: rows } = await supabase
+        .from('otps')
+        .select('*')
+        .eq('email', cleanEmail)
+        .is('consumed_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const dbRecord = rows?.[0];
+      if (!dbRecord) {
+        return { valid: false, message: 'No active OTP found for this email or code expired.' };
+      }
+
+      if (new Date(dbRecord.expires_at).getTime() < Date.now()) {
+        return { valid: false, message: 'Verification code has expired. Please request a new one.' };
+      }
+
+      if (dbRecord.hashed_otp !== computedHash && dbRecord.hashed_otp !== cleanOtp) {
+        return { valid: false, message: 'Invalid verification code. Please check your email.' };
+      }
+
+      await supabase
+        .from('otps')
+        .update({ consumed_at: new Date().toISOString() })
+        .eq('id', dbRecord.id);
+
+      return { valid: true, metadata: dbRecord.metadata || undefined };
+    } catch {
+      // Fall through to missing error below
+    }
   }
 
-  // OTP is valid - consume it (single use)
-  const meta = record.metadata;
-  memoryOtpStore.delete(cleanEmail);
-
-  return { valid: true, metadata: meta };
+  return { valid: false, message: 'No active OTP found for this email or code expired.' };
 }
 
 /**

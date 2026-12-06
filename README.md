@@ -121,6 +121,25 @@ npx tsc --noEmit  # Run TypeScript type check
 
 ---
 
+## Hosting on Vercel & Render
+
+The repository includes deployment configs ([`vercel.json`](./vercel.json), [`render.yaml`](./render.yaml), [`.env.example`](./.env.example)) and Supabase-backed serverless OTP verification:
+
+### Option A: Deploy on Vercel
+1. Go to [vercel.com/new](https://vercel.com/new) and import `Vibhas20498/PlacifyAI`.
+2. Framework Preset is auto-detected as **Next.js** (`vercel.json`).
+3. Add all variables from `.env.example` (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_*`) in **Settings → Environment Variables**.
+4. Click **Deploy**.
+
+### Option B: Deploy on Render
+1. Go to [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint** (or **Web Service**), connect `Vibhas20498/PlacifyAI`, and select `render.yaml`.
+   - Build Command: `npm install && npm run build`
+   - Start Command: `npm run start`
+2. Fill in the prompt values for `GEMINI_API_KEY`, Supabase keys, and `SMTP_*` credentials.
+3. Click **Apply / Create Web Service**.
+
+---
+
 ## Project Structure
 
 ```text
