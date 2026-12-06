@@ -6,6 +6,7 @@ import {
 } from 'next/font/google';
 import './globals.css';
 import { UserProvider } from '@/lib/store/user-context';
+import { WebsiteOpening } from '@/components/brand/WebsiteOpening';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -45,6 +46,7 @@ export default function RootLayout({
       className={`${bricolage.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#FAF8F5] text-[#11221E] antialiased font-sans selection:bg-[#0F5243] selection:text-[#FAF8F5]">
+        <WebsiteOpening />
         <UserProvider>{children}</UserProvider>
       </body>
     </html>
