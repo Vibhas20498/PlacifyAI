@@ -8,6 +8,8 @@ import {
   CompanyDriveProfile,
   DriveCompanyKey,
   CodingProblem,
+  WarRoomMode,
+  WarRoomStage,
 } from './types';
 import {
   COMPANY_DRIVE_PROFILES,
@@ -23,20 +25,28 @@ const STORAGE_KEY = 'placify_placement_war_room_session';
 export function initializeDriveSession(
   companyKey: DriveCompanyKey,
   candidateName: string = 'Candidate',
-  collegeName: string = 'Campus Engineering Institute'
+  collegeName: string = 'Campus Engineering Institute',
+  mode: WarRoomMode = 'full-drive',
+  startingStage?: WarRoomStage
 ): PlacementDriveSession {
   const company = COMPANY_DRIVE_PROFILES[companyKey] || COMPANY_DRIVE_PROFILES['tcs-digital'];
   const screeningPaper = generateRandomizedScreeningPaper(companyKey);
   const codingProblem = getRandomCodingProblem(companyKey);
 
+  const defaultStage: WarRoomStage =
+    mode === 'interview-only' ? 'round-3-technical' : 'round-1-screening';
+
   const session: PlacementDriveSession = {
     company,
+    mode,
     candidateName,
     collegeName,
-    currentStage: 'round-1-screening',
+    currentStage: startingStage || defaultStage,
     startTime: Date.now(),
     tabSwitchViolations: 0,
     maxViolationsAllowed: 3,
+    proctorIntegrityScore: 100,
+    suspiciousActivities: [],
     screeningPaper,
     codingProblem,
     round1: null,

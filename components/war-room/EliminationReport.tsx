@@ -34,6 +34,7 @@ export function EliminationReport({
     'round-2-coding': 'Round 2: Live Speed Coding Elimination',
     'round-3-technical': 'Round 3: Technical & Project Defense',
     'round-4-hr': 'Round 4: HR & Cultural Alignment',
+    'verdict-test-complete': 'Assessment Completed',
     'verdict-offer': 'Offer Letter',
     'verdict-eliminated': 'Elimination',
   };

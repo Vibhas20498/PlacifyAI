@@ -8,13 +8,13 @@
 ## Core Modules & Capabilities
 
 ### 1. Placement War Room (`/placement-war-room`)
-Full 4-round company placement simulation across major hiring tracks (`TCS Digital`, `Infosys SP`, `Google SDE`, `Deloitte USI`, `Zepto Startup`):
+Configurable placement simulation across major hiring tracks (`TCS Digital`, `Infosys SP`, `Google SDE`, `Deloitte USI`, `Zepto Startup`) supporting **3 simulation modes**: **Complete All 4 Rounds**, **Test Only Mode (R1/R2)**, or **Mock Interview Only (R3/R4)**:
 - **Round 1 — MCQ Screening:** Timed aptitude, DSA, and CS core assessments.
 - **Round 2 — Multi-Language Coding IDE & Sandbox (`/api/war-room/execute`):**
   - **JavaScript (ES6):** Live in-browser execution against test suites.
   - **Python 3 & Java (JDK 21):** Executed locally inside isolated temporary directories with strict timeouts and automatic cleanup, with cloud fallback via Paiza.io.
   - **C++ (GCC 14.2 C++20):** Remote compilation & execution via Compiler Explorer (`godbolt.org`), with Paiza.io fallback.
-- **Rounds 3 & 4 — Live Technical & HR Counter-Questioning (`/api/war-room/counter`):** Gemini-powered adaptive follow-up questions and 2-turn defense scoring with deterministic rubric fallback.
+- **Rounds 3 & 4 — Live Proctored Technical & HR Counter-Questioning (`/api/war-room/counter`):** Enforces compulsory camera + microphone activation, runs real-time computer-vision gaze/framing analysis and focus/paste monitoring (`proctor-detector.ts`) with Trust Integrity scoring, and delivers Gemini-powered follow-up questions.
 - **Drive History & Saved Offer Archive:** Persists completed drive attempts, elimination diagnostics, and earned offer letters across sessions.
 
 ### 2. Real-Time Job Analyzer & Application Tracker (`/job-analyzer`, `/jobs`)

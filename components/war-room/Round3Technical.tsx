@@ -20,7 +20,7 @@ import {
   RotateCcw,
   Award,
 } from 'lucide-react';
-import { CompanyDriveProfile, TechnicalInterviewQuestion } from '@/lib/placement-war-room/types';
+import { CompanyDriveProfile, SuspiciousActivityEvent } from '@/lib/placement-war-room/types';
 import { MASTER_TECHNICAL_QUESTIONS } from '@/lib/placement-war-room/drive-data';
 import { getCompanyInterviewer } from '@/lib/placement-war-room/interviewer-personas';
 import {
@@ -29,11 +29,15 @@ import {
   evaluateMultiTurnDefense,
   MultiTurnEvaluationResult,
 } from '@/lib/placement-war-room/interviewer-engine';
+import { useInterviewProctor } from '@/lib/placement-war-room/useInterviewProctor';
 import { VirtualInterviewerTile } from './VirtualInterviewerTile';
+import { ProctorActivityPanel } from './ProctorActivityPanel';
 
 interface Round3TechnicalProps {
   company: CompanyDriveProfile;
   candidateName?: string;
+  onTabSwitchViolation?: () => void;
+  onSuspiciousActivity?: (event: SuspiciousActivityEvent) => void;
   onCompleteRound: (result: {
     answers: { questionId: string; answerText: string; feedback: string; score: number }[];
     averageScore: number;
@@ -50,8 +54,18 @@ type QuestionTurnStage =
 export function Round3Technical({
   company,
   candidateName = 'Placement Aspirant',
+  onTabSwitchViolation,
+  onSuspiciousActivity,
   onCompleteRound,
 }: Round3TechnicalProps) {
+  const {
+    isProctorReady,
+    setIsProctorReady,
+    events: proctorEvents,
+    integrityScore,
+    recordEvent,
+    handleAnswerPaste,
+  } = useInterviewProctor(onTabSwitchViolation, onSuspiciousActivity);
   const persona = getCompanyInterviewer(company.key, 'technical');
   const questions = MASTER_TECHNICAL_QUESTIONS[company.key] || MASTER_TECHNICAL_QUESTIONS['tcs-digital'];
 
@@ -357,6 +371,17 @@ export function Round3Technical({
         }}
         isMuted={isMuted}
         candidateName={candidateName}
+        requireMandatoryProctoring={true}
+        onProctorStatusChange={setIsProctorReady}
+        onSuspiciousEvent={recordEvent}
+        integrityScore={integrityScore}
+      />
+
+      {/* COMPULSORY CAMERA/MIC LOCK + LIVE SUSPICIOUS ACTIVITY MONITOR */}
+      <ProctorActivityPanel
+        isProctorReady={isProctorReady}
+        integrityScore={integrityScore}
+        events={proctorEvents}
       />
 
       {/* QUESTION & MULTI-TURN RESPONSE WORKSPACE */}
@@ -416,9 +441,14 @@ export function Round3Technical({
           <textarea
             value={initialAnswer}
             onChange={(e) => setInitialAnswer(e.target.value)}
-            disabled={stage !== 'initial-answering'}
+            onPaste={handleAnswerPaste}
+            disabled={stage !== 'initial-answering' || !isProctorReady}
             rows={5}
-            placeholder="Explain your technical design, chosen database/cache structures, concurrency model, and architectural trade-offs..."
+            placeholder={
+              isProctorReady
+                ? 'Explain your technical design, chosen database/cache structures, concurrency model, and architectural trade-offs...'
+                : 'Enable mandatory Camera & Microphone above to unlock answer input...'
+            }
             className="w-full p-4 rounded-2xl border border-gray-200 text-xs sm:text-sm text-gray-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-black/10 resize-none disabled:bg-gray-50 disabled:text-gray-600"
           />
 
@@ -434,7 +464,7 @@ export function Round3Technical({
 
               <button
                 type="button"
-                disabled={initialWordCount < 10}
+                disabled={initialWordCount < 10 || !isProctorReady}
                 onClick={handleProceedToCounter}
                 className="px-5 py-2.5 text-xs font-bold text-white bg-black hover:bg-gray-800 disabled:opacity-40 rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
               >
@@ -510,7 +540,8 @@ export function Round3Technical({
               <textarea
                 value={counterAnswer}
                 onChange={(e) => setCounterAnswer(e.target.value)}
-                disabled={stage !== 'counter-answering'}
+                onPaste={handleAnswerPaste}
+                disabled={stage !== 'counter-answering' || !isProctorReady}
                 rows={4}
                 placeholder="Address the failure scenario directly: mention fallback plans, cache stampede prevention (jitter TTL / locks), circuit breakers, or retry policies..."
                 className="w-full p-4 rounded-xl border border-rose-200 text-xs sm:text-sm text-gray-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/20 bg-white resize-none disabled:bg-gray-50"
@@ -524,7 +555,7 @@ export function Round3Technical({
 
                   <button
                     type="button"
-                    disabled={counterWordCount < 8 || isEvaluatingTurn}
+                    disabled={counterWordCount < 8 || isEvaluatingTurn || !isProctorReady}
                     onClick={handleEvaluateTurn}
                     className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-40 rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >

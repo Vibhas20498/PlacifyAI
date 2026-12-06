@@ -5,14 +5,36 @@
 
 export type DriveCompanyKey = 'tcs-digital' | 'infosys-sp' | 'google-sde' | 'deloitte-usi' | 'zepto-startup';
 
+export type WarRoomMode = 'full-drive' | 'test-only' | 'interview-only';
+
 export type WarRoomStage = 
   | 'company-selection'
   | 'round-1-screening'
   | 'round-2-coding'
   | 'round-3-technical'
   | 'round-4-hr'
+  | 'verdict-test-complete'
   | 'verdict-offer'
   | 'verdict-eliminated';
+
+export type SuspiciousActivityType =
+  | 'looking-away'
+  | 'out-of-frame'
+  | 'multiple-faces'
+  | 'camera-blocked'
+  | 'mic-muted'
+  | 'tab-switch'
+  | 'clipboard-paste'
+  | 'background-voice';
+
+export interface SuspiciousActivityEvent {
+  id: string;
+  type: SuspiciousActivityType;
+  label: string;
+  detail: string;
+  severity: 'low' | 'medium' | 'high';
+  timestamp: number;
+}
 
 export interface CompanyDriveProfile {
   key: DriveCompanyKey;
@@ -125,12 +147,15 @@ export interface InterviewExchangeTurn {
 // PROCTOR & DRIVE SESSION STATE
 export interface PlacementDriveSession {
   company: CompanyDriveProfile;
+  mode?: WarRoomMode;
   candidateName: string;
   collegeName: string;
   currentStage: WarRoomStage;
   startTime: number;
   tabSwitchViolations: number;
   maxViolationsAllowed: number;
+  proctorIntegrityScore?: number;
+  suspiciousActivities?: SuspiciousActivityEvent[];
   screeningPaper?: ScreeningQuestion[];
   codingProblem?: CodingProblem;
   
