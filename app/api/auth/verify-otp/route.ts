@@ -46,7 +46,7 @@ export async function POST(request: Request) {
           .from('profiles')
           .select('*')
           .eq('email', cleanEmail)
-          .single();
+          .maybeSingle();
 
         let isOnboarded = false;
 
@@ -54,26 +54,41 @@ export async function POST(request: Request) {
           profileData = existingProfile;
           isOnboarded = existingProfile.is_onboarded ?? (Boolean(existingProfile.university) && existingProfile.cgpa > 0);
         } else {
-          // Upsert new profile record for newly registered candidate
-          const { data: newProfile, error: profileErr } = await supabase
-            .from('profiles')
-            .upsert({
+          // Ensure matching auth.users row exists so profiles(id) FK succeeds cleanly
+          let authUserId: string | undefined;
+          try {
+            const { data: createdAuth } = await supabase.auth.admin.createUser({
               email: cleanEmail,
-              name: userName,
-              target_role: userRole,
-              cgpa: 0, // Unconfigured
-              university: '',
-              tier: 2,
-              graduation_year: 2026,
-              verified_skills: [],
-              pending_skills: [],
-              projects_count: 0,
-              has_production_deployment: false,
-              code_signal_score: 500,
-              resume_ats_score: 50,
-              placement_probability: 50,
-              career_readiness_score: 50,
-            })
+              email_confirm: true,
+              user_metadata: { name: userName, target_role: userRole },
+            });
+            authUserId = createdAuth?.user?.id;
+          } catch {}
+
+          // Upsert new profile record for newly registered candidate
+          const { data: newProfile } = await supabase
+            .from('profiles')
+            .upsert(
+              {
+                ...(authUserId ? { id: authUserId } : {}),
+                email: cleanEmail,
+                name: userName,
+                target_role: userRole,
+                cgpa: 0, // Unconfigured
+                university: '',
+                tier: 2,
+                graduation_year: 2026,
+                verified_skills: [],
+                pending_skills: [],
+                projects_count: 0,
+                has_production_deployment: false,
+                code_signal_score: 500,
+                resume_ats_score: 50,
+                placement_probability: 50,
+                career_readiness_score: 50,
+              },
+              { onConflict: 'email' }
+            )
             .select()
             .single();
 

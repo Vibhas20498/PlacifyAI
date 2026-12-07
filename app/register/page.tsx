@@ -3,28 +3,42 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles, ArrowRight, ShieldCheck, Mail, User, Briefcase, RefreshCw, CheckCircle2, ArrowLeft, Info } from 'lucide-react';
+import {
+  ArrowRight,
+  ShieldCheck,
+  Mail,
+  Lock,
+  User,
+  Briefcase,
+  RefreshCw,
+  CheckCircle2,
+  ArrowLeft,
+  Info,
+} from 'lucide-react';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
 import { useUser } from '@/lib/store/user-context';
 import { TARGET_ROLE_TITLES } from '@/lib/roles/target-roles';
+import { mapAuthResponseToSession } from '@/lib/auth/session-mapper';
+
+type AuthMethod = 'password' | 'otp';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { updateProfile, setSessionProfile } = useUser();
+  const { setSessionProfile } = useUser();
 
+  const [authMethod, setAuthMethod] = useState<AuthMethod>('password');
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [targetRole, setTargetRole] = useState('Fullstack Software Engineer');
   const [otp, setOtp] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [devCodePreview, setDevCodePreview] = useState<string | null>(null);
-
-  // 60-second resend countdown timer
+  const [fallbackCode, setFallbackCode] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
   useEffect(() => {
@@ -41,6 +55,55 @@ export default function RegisterPage() {
     return () => clearInterval(interval);
   }, [resendTimer]);
 
+  const completeAuthRedirect = (data: any) => {
+    const { profile, isConfigured } = mapAuthResponseToSession(
+      data,
+      email,
+      name,
+      targetRole
+    );
+    setSessionProfile(profile);
+    router.push(isConfigured ? '/dashboard' : '/onboarding');
+  };
+
+  const handlePasswordRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !email.includes('@')) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters long.');
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMsg('');
+
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'register',
+          email,
+          password,
+          name,
+          targetRole,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Registration failed.');
+      }
+      completeAuthRedirect(data);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'An error occurred while creating your account.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!email || !email.includes('@')) {
@@ -51,6 +114,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     setErrorMsg('');
     setSuccessMsg('');
+    setFallbackCode(null);
 
     try {
       const res = await fetch('/api/auth/send-otp', {
@@ -60,14 +124,13 @@ export default function RegisterPage() {
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         throw new Error(data.error || 'Failed to dispatch verification code.');
       }
 
       setSuccessMsg(data.message);
       if (data.previewCode) {
-        setDevCodePreview(data.previewCode);
+        setFallbackCode(data.previewCode);
       }
       setStep(2);
       setResendTimer(60);
@@ -96,51 +159,10 @@ export default function RegisterPage() {
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         throw new Error(data.error || 'Verification failed. Please try again.');
       }
-
-      const dbProf = data.profile || {};
-      const isConfigured = Boolean(
-        data.isOnboarded &&
-        dbProf.university &&
-        dbProf.university !== 'Engineering Institution' &&
-        Number(dbProf.cgpa) > 0
-      );
-
-      // Completely set fresh clean session for this candidate (no merging with previous local data)
-      setSessionProfile({
-        id: dbProf.id || '',
-        name: data.user?.name || name || dbProf.name || '',
-        email: data.user?.email || email || dbProf.email || '',
-        avatarUrl: '',
-        targetRole: data.user?.targetRole || targetRole || dbProf.target_role || 'Fullstack Software Engineer',
-        university: isConfigured ? dbProf.university : '',
-        degree: isConfigured ? (dbProf.degree || '') : '',
-        cgpa: isConfigured ? (Number(dbProf.cgpa) || 0) : 0,
-        tier: (Number(dbProf.tier) as 1 | 2 | 3) || 2,
-        graduationYear: Number(dbProf.graduation_year) || 2026,
-        experienceMonths: Number(dbProf.experience_months) || 0,
-        githubUrl: isConfigured ? (dbProf.github_url || '') : '',
-        linkedinUrl: isConfigured ? (dbProf.linkedin_url || '') : '',
-        verifiedSkills: isConfigured && Array.isArray(dbProf.verified_skills) ? dbProf.verified_skills : [],
-        pendingSkills: isConfigured && Array.isArray(dbProf.pending_skills) ? dbProf.pending_skills : [],
-        projectsCount: isConfigured ? (Number(dbProf.projects_count) || 0) : 0,
-        hasProductionDeployment: isConfigured ? Boolean(dbProf.has_production_deployment) : false,
-        codeSignalScore: isConfigured ? (Number(dbProf.code_signal_score) || 0) : 0,
-        resumeAtsScore: isConfigured ? (Number(dbProf.resume_ats_score) || 0) : 0,
-        placementProbability: isConfigured ? (Number(dbProf.placement_probability) || 0) : 0,
-        careerReadinessScore: isConfigured ? (Number(dbProf.career_readiness_score) || 0) : 0,
-        isOnboarded: isConfigured,
-      });
-
-      // If user has not completed onboarding, guide them to setup wizard
-      if (isConfigured) {
-        router.push('/dashboard');
-      } else {
-        router.push('/onboarding');
-      }
+      completeAuthRedirect(data);
     } catch (err: any) {
       setErrorMsg(err.message || 'Invalid or expired verification code.');
     } finally {
@@ -150,7 +172,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#11221E] font-sans flex flex-col justify-between selection:bg-[#0F5243] selection:text-[#FAF8F5]">
-      {/* Top Navbar */}
       <header className="h-16 border-b border-gray-200 px-6 sm:px-12 flex items-center justify-between bg-[#FAF8F5]/90 backdrop-blur-sm">
         <Link href="/" className="group">
           <PlacifyLogo size="md" showTagline />
@@ -164,48 +185,101 @@ export default function RegisterPage() {
         </div>
       </header>
 
-      {/* Main Registration Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md bg-white border border-gray-200 rounded-3xl p-8 sm:p-10 shadow-sm space-y-6">
-          {/* Brand header */}
           <div className="space-y-2 text-center">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-[11px] font-mono font-medium text-gray-700 mb-2">
               <ShieldCheck className="w-3.5 h-3.5 text-black" />
-              <span>Passwordless Cryptographic Auth</span>
+              <span>Candidate Onboarding &amp; Auth</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-black">
-              {step === 1 ? 'Create Candidate Account' : 'Verify Email Address'}
+              {authMethod === 'otp' && step === 2 ? 'Verify Email Address' : 'Create Candidate Account'}
             </h1>
             <p className="text-xs text-gray-500 leading-relaxed max-w-sm mx-auto">
-              {step === 1
-                ? 'Join PlacifyAI to estimate your placement probability with calibrated predictive analytics.'
-                : `We sent a single-use 6-digit code to ${email}`}
+              {authMethod === 'password'
+                ? 'Join PlacifyAI with your email and a secure password.'
+                : step === 1
+                ? 'Receive a single-use 6-digit verification code to create your account.'
+                : `Enter the 6-digit code for ${email}`}
             </p>
           </div>
 
-          {/* Error Message Alert */}
+          <div className="grid grid-cols-2 p-1 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMethod('password');
+                setStep(1);
+                setErrorMsg('');
+              }}
+              className={`py-2 rounded-xl transition-all cursor-pointer ${
+                authMethod === 'password'
+                  ? 'bg-white text-black shadow-2xs'
+                  : 'text-gray-500 hover:text-black'
+              }`}
+            >
+              Email &amp; Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMethod('otp');
+                setStep(1);
+                setErrorMsg('');
+              }}
+              className={`py-2 rounded-xl transition-all cursor-pointer ${
+                authMethod === 'otp'
+                  ? 'bg-white text-black shadow-2xs'
+                  : 'text-gray-500 hover:text-black'
+              }`}
+            >
+              Email OTP Code
+            </button>
+          </div>
+
           {errorMsg && (
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium leading-relaxed">
               {errorMsg}
             </div>
           )}
 
-          {/* Dev Mode Code Preview Alert */}
-          {devCodePreview && step === 2 && (
-            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-black">
-                <Info className="w-3.5 h-3.5 text-black" />
-                <span>Development Mode Preview:</span>
+          {successMsg && authMethod === 'otp' && step === 2 && !fallbackCode && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+              {successMsg} Please check your inbox (and spam folder).
+            </div>
+          )}
+
+          {fallbackCode && authMethod === 'otp' && step === 2 && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-bold">
+                  <Info className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>Cloud Mail Relay Fallback Active</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOtp(fallbackCode)}
+                  className="px-2.5 py-1 rounded-lg bg-black text-white text-[11px] font-bold hover:bg-gray-800 cursor-pointer shrink-0"
+                >
+                  Fill Code
+                </button>
               </div>
-              <p className="text-xs text-gray-600">
-                Your OTP code is <strong className="text-black text-sm tracking-widest bg-white px-2 py-0.5 rounded border border-gray-300 font-mono">{devCodePreview}</strong>
+              <p className="text-[11px] text-amber-900 leading-relaxed">
+                SMTP email delivery is restricted on this free host tier. Use verification code{' '}
+                <strong className="text-black text-xs tracking-widest bg-white px-2 py-0.5 rounded border border-amber-300 font-mono">
+                  {fallbackCode}
+                </strong>{' '}
+                or switch to <strong>Email &amp; Password</strong>.
               </p>
             </div>
           )}
 
-          {/* STEP 1: Candidate Information & Email */}
-          {step === 1 && (
-            <form onSubmit={handleSendOtp} className="space-y-4">
+          {/* STEP 1 FORM (Password OR OTP Step 1) */}
+          {(authMethod === 'password' || step === 1) && (
+            <form
+              onSubmit={authMethod === 'password' ? handlePasswordRegister : handleSendOtp}
+              className="space-y-4"
+            >
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-gray-400" />
@@ -236,6 +310,24 @@ export default function RegisterPage() {
                 />
               </div>
 
+              {authMethod === 'password' && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-gray-400" />
+                    <span>Password</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:border-black focus:ring-1 focus:ring-black outline-none transition-all"
+                  />
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                   <Briefcase className="w-3.5 h-3.5 text-gray-400" />
@@ -257,13 +349,15 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm"
+                className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
               >
                 {isLoading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    <span>Send Verification Code</span>
+                    <span>
+                      {authMethod === 'password' ? 'Create Account & Continue' : 'Send Verification Code'}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -271,8 +365,8 @@ export default function RegisterPage() {
             </form>
           )}
 
-          {/* STEP 2: Enter 6-Digit OTP */}
-          {step === 2 && (
+          {/* OTP STEP 2 */}
+          {authMethod === 'otp' && step === 2 && (
             <form onSubmit={handleVerifyOtp} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-gray-700 text-center block">
@@ -284,13 +378,13 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isLoading || otp.length < 6}
-                className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm"
+                className="w-full py-3.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
               >
                 {isLoading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    <span>Verify & Complete Registration</span>
+                    <span>Verify &amp; Create Account</span>
                     <CheckCircle2 className="w-4 h-4" />
                   </>
                 )}
@@ -303,11 +397,12 @@ export default function RegisterPage() {
                     setStep(1);
                     setOtp('');
                     setErrorMsg('');
+                    setFallbackCode(null);
                   }}
-                  className="flex items-center gap-1 hover:text-black transition-colors"
+                  className="flex items-center gap-1 hover:text-black transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Change Email</span>
+                  <span>Back to details</span>
                 </button>
 
                 <button
@@ -317,10 +412,10 @@ export default function RegisterPage() {
                   className={`font-mono ${
                     resendTimer > 0
                       ? 'text-gray-400 cursor-not-allowed'
-                      : 'text-black font-semibold hover:underline'
+                      : 'text-black font-semibold hover:underline cursor-pointer'
                   }`}
                 >
-                  {resendTimer > 0 ? `Resend code in ${resendTimer}s` : 'Resend Code'}
+                  {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend Code'}
                 </button>
               </div>
             </form>
@@ -328,9 +423,8 @@ export default function RegisterPage() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-200 py-6 px-6 sm:px-12 text-center text-xs text-gray-500">
-        PlacifyAI — Secured by Cryptographic Single-Use OTP & Supabase Database.
+      <footer className="py-6 text-center text-xs text-gray-400 border-t border-gray-100">
+        PlacifyAI — Career Intelligence &amp; Placement System.
       </footer>
     </div>
   );
