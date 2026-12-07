@@ -43,8 +43,9 @@ export async function POST(request: Request) {
 
     const otp = generateOtpCode();
 
-    // 1. Send OTP via our high-reliability email dispatcher (Nodemailer / Free SMTP)
-    const result = await sendOtpEmail(cleanEmail, otp, name);
+    // 1. Send OTP via HTTPS API or Nodemailer SMTP
+    const emailPurpose = purpose === 'registration' ? 'registration' : 'login';
+    const result = await sendOtpEmail(cleanEmail, otp, name, emailPurpose);
 
     // 2. Also register/notify Supabase if connected
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {

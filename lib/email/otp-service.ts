@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { buildOtpEmailHtml } from './otp-template';
 
 // Global OTP cache for instant fallback / local dev across route handlers
 interface OtpRecord {
@@ -120,9 +121,14 @@ export async function verifyStoredOtp(email: string, otp: string): Promise<{ val
 }
 
 /**
- * Send Swiss-Monochrome Styled HTML Email via Free SMTP (Nodemailer)
+ * Send Career-Atelier Styled HTML Email via HTTPS (Resend/Brevo) or SMTP (Nodemailer)
  */
-export async function sendOtpEmail(email: string, otp: string, userName: string = 'Candidate'): Promise<{ success: boolean; devMode?: boolean; previewCode?: string; emailSent?: boolean }> {
+export async function sendOtpEmail(
+  email: string,
+  otp: string,
+  userName: string = 'Candidate',
+  purpose: 'login' | 'registration' = 'login'
+): Promise<{ success: boolean; devMode?: boolean; previewCode?: string; emailSent?: boolean }> {
   const cleanEmail = email.toLowerCase().trim();
 
   // Store OTP token
@@ -133,141 +139,11 @@ export async function sendOtpEmail(email: string, otp: string, userName: string 
   let smtpUser = process.env.SMTP_USER?.trim()?.replace(/^your-/, '');
   let smtpPass = process.env.SMTP_PASS?.trim()?.replace(/\s+/g, '');
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>PlacifyAI Security Verification</title>
-        <!--[if mso]>
-        <style type="text/css">
-          body, table, td {font-family: Arial, Helvetica, sans-serif !important;}
-        </style>
-        <![endif]-->
-      </head>
-      <body style="margin: 0; padding: 0; background-color: #F8F9FA; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #F8F9FA; padding: 40px 15px;">
-          <tr>
-            <td align="center">
-              <!-- Main Email Card -->
-              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 540px; background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);">
-                
-                <!-- Top Brand Bar -->
-                <tr>
-                  <td style="padding: 28px 32px 20px 32px; border-bottom: 1px solid #F3F4F6;">
-                    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-                      <tr>
-                        <td align="left">
-                          <div style="display: inline-block; background-color: #0A0A0A; color: #FFFFFF; font-family: 'JetBrains Mono', Consolas, Monaco, monospace; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; letter-spacing: 0.08em;">
-                            PLACIFY // AI
-                          </div>
-                        </td>
-                        <td align="right">
-                          <span style="font-family: 'JetBrains Mono', Consolas, Monaco, monospace; font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em; background-color: #F3F4F6; padding: 4px 8px; border-radius: 6px;">
-                            AUTH PROTOCOL
-                          </span>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-
-                <!-- Content Body -->
-                <tr>
-                  <td style="padding: 36px 32px 28px 32px;">
-                    <h1 style="margin: 0 0 16px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: #0A0A0A; line-height: 1.2;">
-                      Identity Verification
-                    </h1>
-                    
-                    <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #4B5563;">
-                      Hello <strong>${userName}</strong>,<br>
-                      Use the single-use verification code below to securely log in and access your <strong>Placement Readiness Dashboard</strong>.
-                    </p>
-
-                    <!-- Large OTP Code Box -->
-                    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 28px 0;">
-                      <tr>
-                        <td align="center" style="background-color: #FAFAFA; border: 1.5px solid #0A0A0A; border-radius: 14px; padding: 24px 16px;">
-                          <div style="font-family: 'JetBrains Mono', Consolas, Monaco, monospace; font-size: 40px; font-weight: 800; letter-spacing: 0.28em; color: #0A0A0A; line-height: 1; padding-left: 0.28em;">
-                            ${otp}
-                          </div>
-                          <div style="margin-top: 14px; font-family: 'JetBrains Mono', Consolas, Monaco, monospace; font-size: 11px; font-weight: 600; color: #6B7280; letter-spacing: 0.08em; text-transform: uppercase;">
-                            ⏳ Valid for 10 minutes • Do not share
-                          </div>
-                        </td>
-                      </tr>
-                    </table>
-
-                    <!-- Feature Capabilities Grid -->
-                    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 28px; border-top: 1px solid #F3F4F6; padding-top: 24px;">
-                      <tr>
-                        <td style="font-family: 'JetBrains Mono', Consolas, Monaco, monospace; font-size: 11px; font-weight: 700; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 12px;">
-                          Intelligence Suite Unlocked
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom: 10px;">
-                          <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-                            <tr>
-                              <td width="24" valign="top" style="font-family: monospace; font-size: 12px; font-weight: bold; color: #0A0A0A;">01</td>
-                              <td style="font-size: 13px; color: #374151; line-height: 1.4;">
-                                <strong>Placement Probability:</strong> Calibrated multi-factor analysis & benchmark scoring.
-                              </td>
-                            </tr>
-                          </table>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom: 10px;">
-                          <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-                            <tr>
-                              <td width="24" valign="top" style="font-family: monospace; font-size: 12px; font-weight: bold; color: #0A0A0A;">02</td>
-                              <td style="font-size: 13px; color: #374151; line-height: 1.4;">
-                                <strong>RAG Career Coach:</strong> Grounded multi-turn advising referencing Tier-1 hiring rubrics.
-                              </td>
-                            </tr>
-                          </table>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-                            <tr>
-                              <td width="24" valign="top" style="font-family: monospace; font-size: 12px; font-weight: bold; color: #0A0A0A;">03</td>
-                              <td style="font-size: 13px; color: #374151; line-height: 1.4;">
-                                <strong>ATS Resume Optimizer:</strong> Action-Impact formula & STAR bullet rewriter.
-                              </td>
-                            </tr>
-                          </table>
-                        </td>
-                      </tr>
-                    </table>
-
-                    <!-- Security Footnote -->
-                    <p style="margin: 28px 0 0 0; font-size: 12px; line-height: 1.5; color: #9CA3AF; border-top: 1px solid #F3F4F6; padding-top: 20px;">
-                      If you did not request this security code, please disregard this email. Your account credentials remain protected.
-                    </p>
-                  </td>
-                </tr>
-
-                <!-- Bottom Footer -->
-                <tr>
-                  <td style="background-color: #FAFAFA; border-top: 1px solid #F3F4F6; padding: 20px 32px; text-align: center;">
-                    <p style="margin: 0; font-size: 11px; font-family: 'JetBrains Mono', Consolas, Monaco, monospace; color: #9CA3AF; line-height: 1.6;">
-                      PlacifyAI — Precision Career Intelligence Platform<br>
-                      © 2026 PlacifyAI. All rights reserved.
-                    </p>
-                  </td>
-                </tr>
-
-              </table>
-            </td>
-          </tr>
-        </table>
-      </body>
-    </html>
-  `;
+  const htmlContent = buildOtpEmailHtml({
+    otp,
+    userName,
+    purpose,
+  });
 
   // 1. HTTPS Email API (Resend or Brevo) — works on Render Free Tier (port 443 open even where SMTP 465/587 is blocked)
   const resendKey = process.env.RESEND_API_KEY?.trim();
