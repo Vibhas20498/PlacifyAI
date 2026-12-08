@@ -18,6 +18,7 @@ import {
   Sparkles,
   X,
   Swords,
+  Trophy,
 } from 'lucide-react';
 import { useUser } from '@/lib/store/user-context';
 import { PlacifyLogo } from '@/components/brand/PlacifyLogo';
@@ -43,6 +44,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
     { name: 'AI Career Coach', href: '/ai-coach', icon: MessageSquare },
     { name: 'Mock Interview', href: '/mock-interview', icon: Mic },
     { name: 'Drive War Room', href: '/placement-war-room', icon: Swords, badge: 'Live' },
+    { name: 'Competitions', href: '/competitions', icon: Trophy, badge: 'New' },
     { name: 'Job Recommendations', href: '/jobs', icon: Sparkles },
   ];
 
