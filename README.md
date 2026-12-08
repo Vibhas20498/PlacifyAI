@@ -1,7 +1,8 @@
 # Placify — AI Career Atelier & Placement Intelligence Platform
 
 > **Explainable Placement Analytics · Live Multi-Language War Room · Real-Time Job Intelligence**  
-> An end-to-end technical career readiness and placement preparation platform built with Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, Supabase, and Google Gemini AI.
+> An end-to-end technical career readiness and placement preparation platform built with Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, Supabase, and Google Gemini AI.  
+> **Live Deployment (Full-Stack Frontend & API):** [placify-ai-rh53.vercel.app](https://placify-ai-rh53.vercel.app/)
 
 ---
 
@@ -121,22 +122,17 @@ npx tsc --noEmit  # Run TypeScript type check
 
 ---
 
-## Hosting on Vercel & Render
+## Hosting on Vercel
 
-The repository includes deployment configs ([`vercel.json`](./vercel.json), [`render.yaml`](./render.yaml), [`.env.example`](./.env.example)) and Supabase-backed serverless OTP verification:
+Placify is deployed as a unified full-stack Next.js application (frontend UI + serverless `/api/*` backend routes) on Vercel using [`vercel.json`](./vercel.json), [`.env.example`](./.env.example), and Supabase-backed serverless persistence:
 
-### Option A: Deploy on Vercel
+- **Live URL:** [https://placify-ai-rh53.vercel.app/](https://placify-ai-rh53.vercel.app/)
+
+### Deploy Your Own Copy on Vercel
 1. Go to [vercel.com/new](https://vercel.com/new) and import `Vibhas20498/PlacifyAI`.
 2. Framework Preset is auto-detected as **Next.js** (`vercel.json`).
 3. Add all variables from `.env.example` (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_*`) in **Settings → Environment Variables**.
 4. Click **Deploy**.
-
-### Option B: Deploy on Render
-1. Go to [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint** (or **Web Service**), connect `Vibhas20498/PlacifyAI`, and select `render.yaml`.
-   - Build Command: `npm install && npm run build`
-   - Start Command: `npm run start`
-2. Fill in the prompt values for `GEMINI_API_KEY`, Supabase keys, and `SMTP_*` credentials.
-3. Click **Apply / Create Web Service**.
 
 ---
 
